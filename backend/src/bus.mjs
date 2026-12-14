@@ -4,7 +4,14 @@ const clients = new Set();
 /* events of the build in progress, replayed to pages that connect mid-build */
 let running = [];
 
+const MAX_CLIENTS = 200;
+
 export function attach(req, res, hello) {
+  if (clients.size >= MAX_CLIENTS) {
+    res.writeHead(503, { "Content-Type": "application/json; charset=utf-8" });
+    return res.end('{"error":"too many live listeners"}');
+  }
+  req.setTimeout?.(0);
   res.writeHead(200, {
     "Content-Type": "text/event-stream; charset=utf-8",
     "Cache-Control": "no-cache, no-transform",

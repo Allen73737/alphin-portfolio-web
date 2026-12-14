@@ -14,10 +14,10 @@ const PORT = 18787;
 let server;
 
 fs.mkdirSync(path.join(dir, "empty-dist"));
-function start() {
+function start(extraEnv = {}) {
   return new Promise((resolve, reject) => {
     server = spawn(process.execPath, [path.join(here, "../src/index.mjs")], {
-      env: { ...process.env, API_PORT: PORT, API_HOST: "127.0.0.1", ADMIN_TOKEN: "", CLAUDE_DISABLED: "1", DATA_DIR: path.join(dir, "data"), RESUME_DIR: path.join(dir, "resume"), SNAPSHOT_FILE: "off", STATIC_DIR: path.join(dir, "empty-dist") },
+      env: { ...process.env, API_PORT: PORT, API_HOST: "127.0.0.1", ADMIN_USER: "admin", ADMIN_PASS: "", ADMIN_TOKEN: "", CLAUDE_DISABLED: "1", DATA_DIR: path.join(dir, "data"), RESUME_DIR: path.join(dir, "resume"), SNAPSHOT_FILE: "off", STATIC_DIR: path.join(dir, "empty-dist"), ...extraEnv },
     });
     server.stdout.on("data", (d) => String(d).includes("portfolio backend") && resolve());
     server.stderr.on("data", (d) => console.error(String(d)));
@@ -32,7 +32,7 @@ function call(method, url, { body, key, headers = {} } = {}) {
   return new Promise((resolve, reject) => {
     const req = http.request({ host: "127.0.0.1", port: PORT, method, path: url, headers: { ...(key ? { Authorization: `Bearer ${key}` } : {}), ...headers } }, (res) => {
       let data = "";
-      res.setEncoding("utf8").on("data", (c) => (data += c)).on("end", () => resolve({ status: res.statusCode, data: data && JSON.parse(data) }));
+      res.setEncoding("utf8").on("data", (c) => (data += c)).on("end", () => resolve({ status: res.statusCode, headers: res.headers, data: data && JSON.parse(data) }));
     });
     req.on("error", reject);
     req.end(body === undefined ? undefined : JSON.stringify(body));
@@ -138,4 +138,32 @@ test("bad input, bots and floods are refused", async () => {
   let last;
   for (let i = 0; i < 9; i++) last = await ask();
   assert.equal(last.status, 429);
+});
+
+test("admin login protects resume uploads, versions, and inbox even on localhost", async () => {
+  await stop();
+  await start({ ADMIN_USER: "admin", ADMIN_PASS: "secret-pass-123" });
+
+  const authBefore = await call("GET", "/api/auth");
+  assert.equal(authBefore.data.admin, false);
+  assert.equal(authBefore.data.loginRequired, true);
+  assert.equal((await call("GET", "/api/versions")).status, 401);
+  assert.equal((await call("POST", "/api/resume", { body: {} })).status, 401);
+  assert.equal((await call("GET", "/api/inbox/stream")).status, 401);
+
+  assert.equal((await call("POST", "/api/login", { body: { username: "admin", password: "wrong" } })).status, 401);
+  const ok = await call("POST", "/api/login", { body: { username: "admin", password: "secret-pass-123" } });
+  assert.equal(ok.status, 200);
+  assert.ok(ok.data.token);
+
+  const authAfter = await call("GET", "/api/auth", { key: ok.data.token });
+  assert.equal(authAfter.data.admin, true);
+  assert.equal(authAfter.headers["x-frame-options"], "DENY");
+  assert.equal(authAfter.headers["x-content-type-options"], "nosniff");
+  assert.equal(authAfter.headers["x-robots-tag"], "noindex, nofollow");
+  assert.equal((await call("GET", "/api/versions", { key: ok.data.token })).status, 200);
+
+  // Server-side logout revokes the token immediately
+  assert.equal((await call("POST", "/api/logout", { key: ok.data.token })).status, 200);
+  assert.equal((await call("GET", "/api/versions", { key: ok.data.token })).status, 401);
 });

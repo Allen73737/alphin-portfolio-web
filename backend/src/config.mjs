@@ -15,8 +15,12 @@ try {
 export const CONFIG = {
   port: Number(process.env.API_PORT || 8787),
   host: process.env.API_HOST || "0.0.0.0",
-  /* required for uploads and publishing from anywhere but this machine */
+  /* admin credentials for /studio (upload, rebuild, publish, and inbox chat) */
+  adminUser: process.env.ADMIN_USER || "admin",
+  adminPass: process.env.ADMIN_PASS || "",
+  /* optional static bearer token (also required if ADMIN_PASS is unset for remote access) */
   adminToken: process.env.ADMIN_TOKEN || "",
+  sessionSecret: process.env.SESSION_SECRET || "",
   /* drop a resume (pdf, txt, md, json) here and the site rebuilds itself */
   watchDir: fromRoot(process.env.RESUME_DIR || "resume"),
   /* versions, uploaded resumes and build state */

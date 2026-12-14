@@ -16,7 +16,10 @@ const btn = "border border-white/25 px-4 py-2.5 transition-colors hover:bg-white
 
 export default function Studio() {
   const [token, setToken] = useState(() => sessionStorage.getItem("studio-token") || "");
-  const [auth, setAuth] = useState<{ admin: boolean; tokenRequired: boolean } | null>(null);
+  const [auth, setAuth] = useState<{ admin: boolean; loginRequired?: boolean; hasPassword?: boolean; tokenRequired: boolean } | null>(null);
+  const [username, setUsername] = useState("admin");
+  const [password, setPassword] = useState("");
+  const [loginBusy, setLoginBusy] = useState(false);
   const [health, setHealth] = useState<Health | null>(null);
   const [offline, setOffline] = useState(false);
   const [versions, setVersions] = useState<Version[]>([]);
@@ -30,8 +33,10 @@ export default function Studio() {
 
   const refresh = useCallback(async () => {
     try {
-      const [h, v, a] = await Promise.all([api<Health>("/health"), api<Version[]>("/versions"), api<{ admin: boolean; tokenRequired: boolean }>("/auth", { token })]);
-      setHealth(h); setVersions(v); setAuth(a); setOffline(false);
+      const [h, a] = await Promise.all([api<Health>("/health"), api<{ admin: boolean; loginRequired?: boolean; hasPassword?: boolean; tokenRequired: boolean }>("/auth", { token })]);
+      setHealth(h); setAuth(a); setOffline(false);
+      if (a.admin) setVersions(await api<Version[]>("/versions", { token }));
+      else setVersions([]);
     } catch {
       setOffline(true);
     }
@@ -71,7 +76,42 @@ export default function Studio() {
     try { JSON.parse(editor); } catch (e) { return flash("err", `invalid JSON: ${(e as Error).message}`); }
     call(() => api("/portfolio", { method: "POST", body: editor, token, headers: { "Content-Type": "application/json" } }), "publishing…").then(() => setEditorOpen(false));
   };
-  const saveToken = (v: string) => { setToken(v); sessionStorage.setItem("studio-token", v); };
+  const saveToken = (v: string) => {
+    setToken(v);
+    if (v) sessionStorage.setItem("studio-token", v);
+    else sessionStorage.removeItem("studio-token");
+  };
+  const login = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoginBusy(true);
+    try {
+      const res = await api<{ token: string; user: string }>("/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username, password }),
+      });
+      saveToken(res.token);
+      setPassword("");
+      flash("ok", `signed in as ${res.user}`);
+    } catch (err) {
+      flash("err", (err as Error).message);
+    } finally {
+      setLoginBusy(false);
+    }
+  };
+  const logout = async () => {
+    try { await api("/logout", { method: "POST", token }); } catch { /* clear locally even if expired */ }
+    saveToken("");
+    setVersions([]);
+    flash("ok", "signed out");
+  };
+  const viewVersionJson = async (v: number) => {
+    const doc = await api<Portfolio>(`/versions/${v}`, { token });
+    const blob = new Blob([JSON.stringify(doc, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    window.open(url, "_blank", "noopener,noreferrer");
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+  };
   const canWrite = !!auth?.admin;
   const [tab, setTab] = useState<"inbox" | "resume">("inbox");
   const inbox = useInbox(token, canWrite);
@@ -91,6 +131,9 @@ export default function Studio() {
           <div className="flex flex-wrap gap-2">
             <a href={import.meta.env.BASE_URL} className={btn} style={{ fontFamily: MN, fontSize: "12.5px", letterSpacing: "0.14em" }}>OPEN SITE ↗</a>
             <a href={`${import.meta.env.BASE_URL}api/resume`} target="_blank" rel="noreferrer" className={btn} style={{ fontFamily: MN, fontSize: "12.5px", letterSpacing: "0.14em" }}>CURRENT RESUME</a>
+            {canWrite && auth?.loginRequired && (
+              <button onClick={logout} className={btn} style={{ fontFamily: MN, fontSize: "12.5px", letterSpacing: "0.14em" }}>SIGN OUT</button>
+            )}
           </div>
         </div>
 
@@ -100,11 +143,44 @@ export default function Studio() {
           </div>
         )}
 
+        {/* admin login gate */}
+        {auth && !canWrite && (
+          <div className="mx-auto mt-14 max-w-md border border-white/15 bg-black/60 p-8">
+            <div style={label}>ADMIN AUTHENTICATION</div>
+            <h2 className="mt-3" style={{ fontFamily: BG, fontWeight: 800, fontSize: "2rem", letterSpacing: "-0.03em" }}>Sign in to Studio</h2>
+            <p className="mt-2" style={{ fontSize: "14.5px", color: "rgba(255,255,255,0.65)", lineHeight: 1.6 }}>
+              {auth.loginRequired
+                ? "Sign in to manage visitor chat requests, upload resumes, and publish portfolio updates."
+                : "Admin studio only opens on http://localhost unless ADMIN_PASS or ADMIN_TOKEN is set in backend/.env."}
+            </p>
+            {auth.loginRequired && (
+              <form onSubmit={login} className="mt-6 flex flex-col gap-4">
+                {auth.hasPassword && (
+                  <label className="flex flex-col gap-1.5">
+                    <span style={label}>USERNAME</span>
+                    <input type="text" autoComplete="username" required value={username} onChange={(e) => setUsername(e.target.value)}
+                      className="border border-white/20 bg-black px-3.5 py-2.5 outline-none focus:border-white/70" style={{ fontFamily: MN, fontSize: "14px" }} />
+                  </label>
+                )}
+                <label className="flex flex-col gap-1.5">
+                  <span style={label}>{auth.hasPassword ? "PASSWORD" : "ADMIN TOKEN"}</span>
+                  <input type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} placeholder={auth.hasPassword ? "••••••••" : "ADMIN_TOKEN"}
+                    className="border border-white/20 bg-black px-3.5 py-2.5 outline-none focus:border-white/70" style={{ fontFamily: MN, fontSize: "14px" }} />
+                </label>
+                <button type="submit" disabled={loginBusy} className="mt-2 bg-white px-5 py-3 text-black transition-opacity hover:opacity-90 disabled:opacity-40" style={{ fontFamily: MN, fontSize: "12.5px", letterSpacing: "0.18em", fontWeight: 600 }}>
+                  {loginBusy ? "SIGNING IN…" : "SIGN IN →"}
+                </button>
+              </form>
+            )}
+          </div>
+        )}
+
+        {canWrite && <>
         {/* tabs */}
         <div className="mt-8 flex gap-2">
           {(["inbox", "resume"] as const).map((k) => (
             <button key={k} onClick={() => setTab(k)} aria-pressed={tab === k} className={`flex items-center gap-2.5 px-6 py-3 ${tab === k ? "bg-white text-black" : "border border-white/25 hover:border-white/60"}`} style={{ fontFamily: MN, fontSize: "13px", letterSpacing: "0.14em" }}>
-              {k === "inbox" ? "INBOX" : "RESUME"}
+              {k === "inbox" ? "INBOX & CHAT" : "RESUME & BUILD"}
               {k === "inbox" && inbox.attention > 0 && <span className="rounded-full bg-emerald-300 px-2 py-0.5 text-black" style={{ letterSpacing: 0 }}>{inbox.attention}</span>}
             </button>
           ))}
@@ -113,7 +189,7 @@ export default function Studio() {
         {/* status tiles */}
         {health && tab === "resume" && (
           <div className="mt-8 grid grid-cols-2 border-l border-t border-white/10 md:grid-cols-4">
-            {[["LIVE VERSION", `v${health.version}`], ["ENGINE", health.claudeReady ? health.claude : "text only"], ["WATCHED FOLDER", `${health.watching}/`], ["OPEN PAGES", String(health.liveClients)]].map(([k, v]) => (
+            {[["LIVE VERSION", `v${health.version}`], ["ENGINE", health.claudeReady ? health.claude : "offline pdf + ocr"], ["WATCHED FOLDER", `${health.watching}/`], ["OPEN PAGES", String(health.liveClients)]].map(([k, v]) => (
               <div key={k} className="border-b border-r border-white/10 p-5">
                 <div style={label}>{k}</div>
                 <div className="mt-2 truncate" style={{ fontFamily: BG, fontWeight: 800, fontSize: "1.4rem" }}>{v}</div>
@@ -122,20 +198,7 @@ export default function Studio() {
           </div>
         )}
 
-        {/* auth */}
-        {auth && !auth.admin && (
-          <div className="mt-8 flex flex-wrap items-center gap-3 border border-white/15 p-5">
-            <span style={{ fontSize: "16px" }}>{auth.tokenRequired ? "Enter the admin token to open the inbox and manage the site." : "The Studio only opens on the computer running the backend, at http://localhost. To use it from elsewhere, set ADMIN_TOKEN in backend/.env and restart the backend."}</span>
-            {auth.tokenRequired && (
-              <>
-                <input type="password" value={token} onChange={(e) => saveToken(e.target.value)} placeholder="ADMIN_TOKEN" className="min-w-[220px] flex-1 border border-white/20 bg-black px-3 py-2.5 outline-none focus:border-white/60" style={{ fontFamily: MN, fontSize: "14px" }} />
-                <button className={btn} onClick={refresh} style={{ fontFamily: MN, fontSize: "12.5px", letterSpacing: "0.14em" }}>UNLOCK</button>
-              </>
-            )}
-          </div>
-        )}
-
-        {canWrite && tab === "inbox" && <Inbox inbox={inbox} token={token} onError={(text) => flash("err", text)} />}
+        {tab === "inbox" && <Inbox inbox={inbox} token={token} onError={(text) => flash("err", text)} />}
 
         {tab === "resume" && <>
         {pdfBlocked && (
@@ -203,7 +266,7 @@ export default function Studio() {
                   )}
                 </div>
                 <div className="flex gap-2">
-                  <a className={btn} href={`${import.meta.env.BASE_URL}api/versions/${v.version}`} target="_blank" rel="noreferrer" style={{ fontFamily: MN, fontSize: "12px", letterSpacing: "0.12em" }}>JSON</a>
+                  <button className={btn} onClick={() => call(() => viewVersionJson(v.version))} style={{ fontFamily: MN, fontSize: "12px", letterSpacing: "0.12em" }}>JSON</button>
                   {v.live ? <span className="border border-emerald-300/50 px-4 py-2.5 text-emerald-200" style={{ fontFamily: MN, fontSize: "12px", letterSpacing: "0.12em" }}>LIVE</span>
                     : <button className={btn} disabled={!canWrite} onClick={() => call(() => api(`/versions/${v.version}/restore`, { method: "POST", token }), `v${v.version} restored`)} style={{ fontFamily: MN, fontSize: "12px", letterSpacing: "0.12em" }}>RESTORE</button>}
                 </div>
@@ -211,6 +274,7 @@ export default function Studio() {
             ))}
           </div>
         </div>
+        </>}
         </>}
       </div>
 

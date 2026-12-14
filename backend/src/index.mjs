@@ -62,15 +62,49 @@ function clientIp(req) {
   return LOOPBACK.has(direct) && fwd ? fwd : direct;
 }
 
+const rawSecret = CONFIG.sessionSecret || (CONFIG.adminPass || CONFIG.adminToken ? `${CONFIG.adminUser}:${CONFIG.adminPass}:${CONFIG.adminToken}` : "");
+const SESSION_KEY = crypto
+  .createHash("sha256")
+  .update(rawSecret || crypto.randomBytes(32))
+  .digest();
+const SESSION_TTL_MS = 24 * 60 * 60 * 1000;
+const revokedTokens = new Map(); // jti -> expiry timestamp
+
 function safeEqual(a, b) {
-  const x = Buffer.from(a), y = Buffer.from(b);
+  const x = Buffer.from(String(a)), y = Buffer.from(String(b));
   return x.length === y.length && crypto.timingSafeEqual(x, y);
 }
+function signSession(user) {
+  const jti = crypto.randomBytes(12).toString("hex");
+  const payload = Buffer.from(JSON.stringify({ u: user, jti, exp: Date.now() + SESSION_TTL_MS })).toString("base64url");
+  const sig = crypto.createHmac("sha256", SESSION_KEY).update(payload).digest("base64url");
+  return `${payload}.${sig}`;
+}
+function verifySession(token) {
+  if (!token || !token.includes(".")) return null;
+  const [payload, sig] = token.split(".");
+  if (!payload || !sig) return null;
+  const expected = crypto.createHmac("sha256", SESSION_KEY).update(payload).digest("base64url");
+  if (!safeEqual(sig, expected)) return null;
+  try {
+    const data = JSON.parse(Buffer.from(payload, "base64url").toString("utf8"));
+    if (!data || data.exp <= Date.now()) return null;
+    if (data.jti && revokedTokens.has(data.jti)) return null;
+    return data;
+  } catch {
+    return null;
+  }
+}
 function isAdmin(req) {
-  const token = String(req.headers.authorization || "").replace(/^Bearer\s+/i, "");
-  if (CONFIG.adminToken) return Boolean(token) && safeEqual(token, CONFIG.adminToken);
-  // no token configured: only this machine, and only under a local name, so a
-  // public domain pointed (or proxied) at this server never counts as "local"
+  const token = String(req.headers.authorization || "").replace(/^Bearer\s+/i, "").trim();
+  if (token) {
+    if (verifySession(token)) return true;
+    if (CONFIG.adminToken && safeEqual(token, CONFIG.adminToken)) return true;
+    return false;
+  }
+  // If admin credentials or a token are configured, never allow unauthenticated access (even from localhost)
+  if (CONFIG.adminPass || CONFIG.adminToken) return false;
+  // No credentials configured: only this machine, and only under a local name
   return LOOPBACK.has(clientIp(req)) && /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/i.test(req.headers.host || "");
 }
 /* browsers name the page a request came from: refuse writes sent by other sites */
@@ -86,7 +120,7 @@ function requireOwnOrigin(req) {
   if (!host || (host !== req.headers.host && host !== req.headers["x-forwarded-host"])) throw new HttpError(403, "cross-site request refused");
 }
 function requireAdmin(req) {
-  if (!isAdmin(req)) throw new HttpError(401, CONFIG.adminToken ? "admin token required" : "set ADMIN_TOKEN to manage the portfolio from another machine");
+  if (!isAdmin(req)) throw new HttpError(401, CONFIG.adminPass || CONFIG.adminToken ? "admin login required" : "set ADMIN_PASS or ADMIN_TOKEN to manage the portfolio from another machine");
 }
 
 /* sliding-window rate limits per address and purpose (builds cost Claude tokens) */
@@ -99,7 +133,9 @@ function rateLimit(req, { name = "build", max = 12, windowMs = 10 * 60 * 1000, m
   hits.set(key, { times: recent, until: now + windowMs });
 }
 setInterval(() => {
-  for (const [key, h] of hits) if (h.until < Date.now()) hits.delete(key);
+  const now = Date.now();
+  for (const [key, h] of hits) if (h.until < now) hits.delete(key);
+  for (const [jti, exp] of revokedTokens) if (exp < now) revokedTokens.delete(jti);
 }, 10 * 60 * 1000).unref();
 
 async function readJson(req, limit = 16 * 1024) {
@@ -142,7 +178,36 @@ route("GET", "/api/health", (req, res) =>
   }),
 );
 
-route("GET", "/api/auth", (req, res) => json(req, res, 200, { admin: isAdmin(req), tokenRequired: Boolean(CONFIG.adminToken) }));
+route("POST", "/api/login", async (req, res) => {
+  rateLimit(req, { name: "login", max: 10, windowMs: 15 * 60 * 1000, message: "too many login attempts: wait a few minutes" });
+  const { username = "", password = "" } = await readJson(req);
+  const u = String(username).trim();
+  const p = String(password);
+  const expectedPass = CONFIG.adminPass || CONFIG.adminToken;
+  if (!expectedPass) throw new HttpError(400, "no admin password configured");
+  const userOk = !CONFIG.adminPass || (Boolean(u) && safeEqual(u, CONFIG.adminUser));
+  const passOk = Boolean(p) && safeEqual(p, expectedPass);
+  if (!userOk || !passOk) throw new HttpError(401, "invalid username or password");
+  const token = signSession(u || CONFIG.adminUser);
+  json(req, res, 200, { token, user: u || CONFIG.adminUser, expiresAt: Date.now() + SESSION_TTL_MS });
+});
+
+route("POST", "/api/logout", (req, res) => {
+  requireAdmin(req);
+  const token = String(req.headers.authorization || "").replace(/^Bearer\s+/i, "").trim();
+  const session = verifySession(token);
+  if (session?.jti) revokedTokens.set(session.jti, session.exp);
+  json(req, res, 200, { ok: true });
+});
+
+route("GET", "/api/auth", (req, res) =>
+  json(req, res, 200, {
+    admin: isAdmin(req),
+    loginRequired: Boolean(CONFIG.adminPass || CONFIG.adminToken),
+    hasPassword: Boolean(CONFIG.adminPass),
+    tokenRequired: Boolean(CONFIG.adminToken),
+  }),
+);
 
 route("GET", "/api/portfolio", async (req, res) => {
   const doc = await store.get();
@@ -152,9 +217,13 @@ route("GET", "/api/portfolio", async (req, res) => {
   json(req, res, 200, doc, { ETag: etag });
 });
 
-route("GET", "/api/versions", async (req, res) => json(req, res, 200, await store.list()));
+route("GET", "/api/versions", async (req, res) => {
+  requireAdmin(req);
+  json(req, res, 200, await store.list());
+});
 
 route("GET", "/api/versions/(\\d+)", async (req, res, [n]) => {
+  requireAdmin(req);
   const doc = await store.get(Number(n));
   if (!doc) throw new HttpError(404, "version not found");
   json(req, res, 200, doc);
@@ -175,7 +244,10 @@ route("POST", "/api/versions/(\\d+)/restore", async (req, res, [n]) => {
 
 route("GET", "/api/events", (req, res) => bus.attach(req, res, { type: "hello", version: store.currentVersion() }));
 
-route("GET", "/api/jobs", (req, res) => json(req, res, 200, recentJobs()));
+route("GET", "/api/jobs", (req, res) => {
+  requireAdmin(req);
+  json(req, res, 200, recentJobs());
+});
 
 /* upload a resume: raw body, file name in X-Filename */
 route("POST", "/api/resume", async (req, res) => {
@@ -217,7 +289,13 @@ route("GET", "/api/resume", async (req, res) => {
   const r = await store.readResume();
   if (!r) throw new HttpError(404, "no resume uploaded");
   const safe = r.name.replace(/[^\w.-]+/g, "_");
-  res.writeHead(200, { "Content-Type": r.mime, "Content-Length": r.buf.length, "Content-Disposition": `inline; filename="${safe}"`, "Cache-Control": "no-cache" });
+  res.writeHead(200, {
+    "Content-Type": r.mime,
+    "Content-Length": r.buf.length,
+    "Content-Disposition": `inline; filename="${safe}"`,
+    "Cache-Control": "no-cache",
+    "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; sandbox",
+  });
   res.end(r.buf);
 });
 
@@ -232,7 +310,10 @@ route("POST", "/api/contact", async (req, res) => {
   rateLimit(req, { name: "contact", max: 8, windowMs: 60 * 60 * 1000, message: "too many requests: please try again later or use email" });
   json(req, res, 201, await chat.request(input));
 });
-route("GET", "/api/chat/([a-f0-9]{16})/stream", (req, res, [id]) => chat.streamVisitor(visitorOf(req, id), res));
+route("GET", "/api/chat/([a-f0-9]{16})/stream", (req, res, [id]) => {
+  req.setTimeout?.(0);
+  chat.streamVisitor(visitorOf(req, id), res);
+});
 route("POST", "/api/chat/([a-f0-9]{16})/(messages|read|typing)", async (req, res, [id, what]) => {
   const c = visitorOf(req, id);
   if (what === "messages") {
@@ -252,6 +333,7 @@ route("DELETE", "/api/chat/([a-f0-9]{16})", async (req, res, [id]) => {
 /* admin side: the Studio inbox */
 route("GET", "/api/inbox/stream", (req, res) => {
   requireAdmin(req);
+  req.setTimeout?.(0);
   chat.streamAdmin(res);
 });
 route("GET", "/api/inbox/([a-f0-9]{16})", (req, res, [id]) => {
@@ -298,8 +380,17 @@ function serveStatic(req, res) {
 const server = http.createServer(async (req, res) => {
   cors(req, res);
   res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("X-Frame-Options", "DENY");
+  res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+  res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
   if (req.method === "OPTIONS") return res.writeHead(204).end();
   const pathname = new URL(req.url, "http://x").pathname;
+  if (pathname.startsWith("/api/") || pathname.startsWith("/studio")) {
+    res.setHeader("X-Robots-Tag", "noindex, nofollow");
+  }
+  if (pathname.startsWith("/api/")) {
+    res.setHeader("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'");
+  }
   try {
     if (req.method !== "GET" && req.method !== "HEAD") requireOwnOrigin(req);
     for (const r of routes) {
@@ -320,12 +411,15 @@ const server = http.createServer(async (req, res) => {
 await store.init();
 await chat.init();
 const watcher = watchResumes(CONFIG.watchDir);
+server.requestTimeout = 30_000;
+server.headersTimeout = 10_000;
+server.keepAliveTimeout = 5_000;
 server.listen(CONFIG.port, CONFIG.host, () => {
   console.log(`portfolio backend  http://localhost:${CONFIG.port}`);
   console.log(`  live version     v${store.currentVersion()}`);
   console.log(`  resume folder    ${path.relative(ROOT, CONFIG.watchDir)}/  (drop ${ACCEPTED.join(" ")} to rebuild)`);
   console.log(`  static site      ${fs.existsSync(DIST) ? path.relative(ROOT, DIST) : "not built (pnpm build)"}`);
   console.log(`  claude           ${!claudeEnabled() ? "disabled: text parser only" : claudeCredentials() ? CONFIG.model : "no credentials: PDF resumes need ANTHROPIC_API_KEY in backend/.env"}`);
-  console.log(`  admin            ${CONFIG.adminToken ? "token required" : "this machine only (set ADMIN_TOKEN for remote access)"}`);
+  console.log(`  admin            ${CONFIG.adminPass ? `login required (user: ${CONFIG.adminUser})` : CONFIG.adminToken ? "token required" : "this machine only (set ADMIN_PASS in backend/.env)"}`);
   watcher.initial();
 });
