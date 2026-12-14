@@ -1,0 +1,68 @@
+{
+  "schemaVersion": 1,
+  "profile": {
+    "name": "Alphin Francis",
+    "headline": { "en": "Robotics & Automation Engineer", "de": "Robotik- & Automatisierungsingenieur" },
+    "location": { "en": "Leverkusen, DE", "de": "Leverkusen" },
+    "email": "alphinfrancis7@gmail.com",
+    "phone": "+49 176 43244722",
+    "linkedin": "https://www.linkedin.com/in/alphin-francis",
+    "github": "",
+    "website": "",
+    "availability": { "en": "Available for full-time roles · 2027", "de": "Verfügbar für Festanstellung · 2027" },
+    "status": { "en": "Open to roles · Leverkusen, DE", "de": "Offen für neue Rollen · Leverkusen" }
+  },
+  "roles": [
+    { "en": "Robotics & Automation Engineer", "de": "Robotik- & Automatisierungsingenieur" },
+    { "en": "Vision Systems Integrator", "de": "Integrator für Bildverarbeitung" },
+    { "en": "Industrial Robot Programmer", "de": "Industrieroboter-Programmierer" },
+    { "en": "Simulation & Commissioning Engineer", "de": "Ingenieur für Simulation & Inbetriebnahme" }
+  ],
+  "about": {
+    "statement": [
+      { "en": "I build robots that", "de": "Ich baue Roboter, die" },
+      { "en": "see, decide,", "de": "sehen, entscheiden" },
+      { "en": "and act — reliably.", "de": "und handeln – zuverlässig." }
+    ],
+    "lede": { "en": "I take robots from concept to commissioning — building, configuring, and testing automated workflows that hold up in real industrial and laboratory environments.", "de": "Ich bringe Roboter vom Konzept bis zur Inbetriebnahme – ich baue, konfiguriere und teste automatisierte Abläufe, die in echten Industrie- und Laborumgebungen bestehen." },
+    "paragraphs": [
+      { "en": "Proven track record integrating Universal Robots and Stäubli platforms with vision systems — SensoPart, Intel RealSense, CubeEye — into reliable automated workflows using Python, OpenCV, and Open3D.", "de": "Nachweisliche Erfahrung in der Integration von Universal-Robots- und Stäubli-Plattformen mit Vision-Systemen – SensoPart, Intel RealSense, CubeEye – zu zuverlässigen automatisierten Abläufen mit Python, OpenCV und Open3D." },
+      { "en": "Skilled across the full lifecycle: feasibility analysis, software development, simulation validation, on-site commissioning, troubleshooting, and structured technical documentation for handover.", "de": "Erfahren im gesamten Lebenszyklus: Machbarkeitsanalyse, Softwareentwicklung, Simulationsvalidierung, Inbetriebnahme vor Ort, Fehlersuche und strukturierte technische Dokumentation für die Übergabe." }
+    ],
+    "stats": [
+      { "value": 4, "suffix": { "en": "+", "de": "+" }, "label": { "en": "Robot Platforms", "de": "Roboterplattformen" } },
+      { "value": 2, "suffix": { "en": "", "de": "" }, "label": { "en": "Industry Roles", "de": "Industriestationen" } },
+      { "value": 3, "suffix": { "en": "+", "de": "+" }, "label": { "en": "Vision Systems", "de": "Vision-Systeme" } },
+      { "value": 2, "suffix": { "en": " yrs", "de": " J." }, "label": { "en": "Industry Experience", "de": "Industrieerfahrung" } }
+    ],
+    "languages": [
+      { "name": { "en": "English", "de": "Englisch" }, "code": "EN", "level": "C1", "pct": 88 },
+      { "name": { "en": "Deutsch", "de": "Deutsch" }, "code": "DE", "level": "B1", "pct": 48 }
+    ]
+  },
+  "projects": [
+    { "id": "mobile-manipulator-cleaning-validation", "title": { "en": "Mobile Manipulator Cleaning Validation", "de": "Reinigungsvalidierung mit mobilem Manipulator" }, "short": { "en": "Cleaning Validation", "de": "Reinigungsvalidierung" }, "type": { "en": "Mobile Manipulation · Pharmaceutical Lab", "de": "Mobile Manipulation · Pharmalabor" }, "year": { "en": "ONGOING", "de": "LAUFEND" }, "spec": { "en": "Master Thesis", "de": "Masterarbeit" }, "desc": { "en": "Automating pharmaceutical cleaning validation with a mobile manipulator and environment CAD data. Robotic motion, sensing, and test procedures are integrated into a reliable, repeatable workflow.", "de": "Automatisierung der pharmazeutischen Reinigungsvalidierung mit einem mobilen Manipulator und CAD-Daten der Umgebung. Roboterbewegung, Sensorik und Prüfabläufe werden zu einem zuverlässigen, reproduzierbaren Workflow verbunden." }, "tags": [{ "en": "Mobile Manipulator", "de": "Mobile Manipulator" }, { "en": "Python", "de": "Python" }, { "en": "CAD", "de": "CAD" }, { "en": "Validation", "de": "Validierung" }], "visual": "manipulator" },
+    { "id": "robotic-manipulator", "title": { "en": "Robotic Manipulator", "de": "Robotermanipulator" }, "short": { "en": "Robotic Manipulator", "de": "Robotermanipulator" }, "type": { "en": "Multi-axis Motion · Simulation", "de": "Mehrachsbewegung · Simulation" }, "year": { "en": "ACADEMIC", "de": "STUDIUM" }, "spec": { "en": "MATLAB · ROS · Ubuntu", "de": "MATLAB · ROS · Ubuntu" }, "desc": { "en": "Programmed multi-axis robotic manipulator motion and validated robot behavior using MATLAB, ROS, RViz, and Gazebo on Ubuntu.", "de": "Mehrachsige Manipulatorbewegungen programmiert und das Roboterverhalten mit MATLAB, ROS, RViz und Gazebo unter Ubuntu validiert." }, "tags": [{ "en": "MATLAB", "de": "MATLAB" }, { "en": "ROS1", "de": "ROS1" }, { "en": "RViz", "de": "RViz" }, { "en": "Gazebo", "de": "Gazebo" }], "visual": "circuit" },
+    { "id": "mobile-robots", "title": { "en": "Mobile Robots", "de": "Mobile Roboter" }, "short": { "en": "Mobile Robots", "de": "Mobile Roboter" }, "type": { "en": "Navigation · Planning · SLAM", "de": "Navigation · Planung · SLAM" }, "year": { "en": "ACADEMIC", "de": "STUDIUM" }, "spec": { "en": "ROS · MATLAB", "de": "ROS · MATLAB" }, "desc": { "en": "Implemented obstacle avoidance, homing, path following, path planning, and SLAM for mobile robot platforms across ROS and MATLAB environments.", "de": "Hindernisvermeidung, Homing, Pfadverfolgung, Pfadplanung und SLAM für mobile Roboterplattformen in ROS und MATLAB umgesetzt." }, "tags": [{ "en": "SLAM", "de": "SLAM" }, { "en": "Path Planning", "de": "Pfadplanung" }, { "en": "ROS1", "de": "ROS1" }, { "en": "MATLAB", "de": "MATLAB" }], "visual": "mobile-robot" },
+    { "id": "voice-assistant-chatbot", "title": { "en": "Voice Assistant Chatbot", "de": "Sprachassistent-Chatbot" }, "short": { "en": "Voice Assistant", "de": "Sprachassistent" }, "type": { "en": "Conversational AI · Speech", "de": "Dialog-KI · Sprache" }, "year": { "en": "PROTOTYPE", "de": "PROTOTYP" }, "spec": { "en": "Hugging Face Models", "de": "Hugging Face Models" }, "desc": { "en": "Built a voice assistant chatbot using Faster Whisper for speech recognition and Coqui XTTS for neural text-to-speech synthesis.", "de": "Einen Sprachassistenten entwickelt – mit Faster Whisper für die Spracherkennung und Coqui XTTS für neuronale Sprachsynthese." }, "tags": [{ "en": "Faster Whisper", "de": "Faster Whisper" }, { "en": "Coqui XTTS", "de": "Coqui XTTS" }, { "en": "Hugging Face", "de": "Hugging Face" }, { "en": "Python", "de": "Python" }], "visual": "ai" },
+    { "id": "weight-regulation-for-trucks", "title": { "en": "Weight Regulation for Trucks", "de": "Gewichtsregelung für Lkw" }, "short": { "en": "Truck Load Regulation", "de": "Lkw-Lastregelung" }, "type": { "en": "Embedded Mechatronics · Safety", "de": "Embedded-Mechatronik · Sicherheit" }, "year": { "en": "PROTOTYPE", "de": "PROTOTYP" }, "spec": { "en": "Arduino · Sensors", "de": "Arduino · Sensorik" }, "desc": { "en": "Designed and built a prototype combining Arduino, a servo motor, and load-sensor technology to detect and regulate overloading for improved efficiency and road safety.", "de": "Prototyp aus Arduino, Servomotor und Wägezellen konstruiert und gebaut, der Überladung erkennt und regelt – für mehr Effizienz und Verkehrssicherheit." }, "tags": [{ "en": "Arduino", "de": "Arduino" }, { "en": "Servo Motor", "de": "Servomotor" }, { "en": "Load Sensor", "de": "Wägezelle" }, { "en": "Prototype", "de": "Prototyp" }], "visual": "vehicle" }
+  ],
+  "timeline": [
+    { "id": "invite-gmbh", "kind": "work", "period": { "en": "10.25—NOW", "de": "10.25—HEUTE" }, "role": { "en": "Robotics Engineer – Intern", "de": "Robotikingenieur – Praktikant" }, "org": { "en": "Invite GmbH · Germany", "de": "Invite GmbH · Deutschland" }, "detail": { "en": "Developing repeatable mobile-manipulator workflows for cleaning validation with environment CAD data. Delivered RoX vision-guided powder dosing with QR identification and SensoPart integration; programmed Stäubli workspace logic in VAL3, validated concepts in Robotics Suite, prototyped parts in Fusion 360, and authored commissioning documentation.", "de": "Entwicklung reproduzierbarer Workflows mit mobilem Manipulator für die Reinigungsvalidierung auf Basis von CAD-Umgebungsdaten. Bildgestützte RoX-Pulverdosierung mit QR-Identifikation und SensoPart-Integration umgesetzt; Stäubli-Arbeitsraumlogik in VAL3 programmiert, Konzepte in der Robotics Suite validiert, Bauteile in Fusion 360 prototypisiert und Inbetriebnahmedokumentation erstellt." } },
+    { "id": "fraunhofer-iwu", "kind": "work", "period": { "en": "10.24—10.25", "de": "10.24—10.25" }, "role": { "en": "Working Student – Robotics", "de": "Werkstudent – Robotik" }, "org": { "en": "Fraunhofer IWU", "de": "Fraunhofer IWU" }, "detail": { "en": "Integrated Intel RealSense and CubeEye perception hardware with OpenCV and Open3D across UR10 and UR20 platforms. Supported a robotic demo-cell through a full year of testing and troubleshooting, while building DH/MDH kinematic databases with VTK visualization.", "de": "Intel-RealSense- und CubeEye-Sensorik mit OpenCV und Open3D auf UR10- und UR20-Plattformen integriert. Eine Roboter-Demozelle ein ganzes Jahr lang bei Tests und Fehlersuche betreut und DH/MDH-Kinematikdatenbanken mit VTK-Visualisierung aufgebaut." } },
+    { "id": "tu-dortmund", "kind": "education", "period": { "en": "10.22—01.27", "de": "10.22—01.27" }, "role": { "en": "M.Sc. Automation & Robotics", "de": "M.Sc. Automation & Robotics" }, "org": { "en": "TU Dortmund", "de": "TU Dortmund" }, "detail": { "en": "Focus: modelling and control of robotic manipulators, automated driving, networked mobile robotic systems, computer vision, mobile robotics, and machine learning in robotics. Master thesis centers on mobile-manipulator cleaning validation.", "de": "Schwerpunkte: Modellierung und Regelung von Robotermanipulatoren, automatisiertes Fahren, vernetzte mobile Robotersysteme, Computer Vision, mobile Robotik und maschinelles Lernen in der Robotik. Die Masterarbeit behandelt die Reinigungsvalidierung mit mobilem Manipulator." } },
+    { "id": "apj-abdul-kalam-technological-university", "kind": "education", "period": { "en": "08.17—07.21", "de": "08.17—07.21" }, "role": { "en": "B.Tech Mechatronics Engineering", "de": "B.Tech Mechatronik" }, "org": { "en": "APJ Abdul Kalam Technological University", "de": "APJ Abdul Kalam Technological University" }, "detail": { "en": "Thesis: Automatic Data Logging Using QR-code System. Focus modules included sensors and actuators, MEMS, robotics, digital manufacturing, and PLC systems.", "de": "Abschlussarbeit: Automatische Datenerfassung mit QR-Code-System. Schwerpunktmodule: Sensoren und Aktoren, MEMS, Robotik, digitale Fertigung und SPS-Systeme." } }
+  ],
+  "skills": [
+    { "id": "robotics", "label": { "en": "Robotics", "de": "Robotik" }, "score": 0.95, "items": ["Universal Robots", "Stäubli · VAL3", "URScript", "UR RTDE", "TX2-140"] },
+    { "id": "vision", "label": { "en": "Vision", "de": "Bildverarbeitung" }, "score": 0.9, "items": ["OpenCV", "Open3D", "RealSense", "CubeEye", "SensoPart"] },
+    { "id": "simulation", "label": { "en": "Simulation", "de": "Simulation" }, "score": 0.85, "items": ["ROS1 · Gazebo", "RViz", "RoboDK", "VTK", "Fusion 360 · Blender"] },
+    { "id": "programming", "label": { "en": "Programming", "de": "Programmierung" }, "score": 0.88, "items": ["Python", "C++", "MATLAB", "Linux", "GitLab"] }
+  ],
+  "phases": [
+    { "id": "perceive", "title": { "en": "Perceive", "de": "Wahrnehmen" }, "meta": { "en": "CAMERAS · DEPTH · POINT CLOUDS", "de": "KAMERAS · TIEFE · PUNKTWOLKEN" }, "body": { "en": "Industrial cameras and depth sensors become calibrated, testable perception pipelines using OpenCV, Open3D, RealSense, CubeEye, and SensoPart.", "de": "Industriekameras und Tiefensensoren werden zu kalibrierten, testbaren Wahrnehmungs-Pipelines – mit OpenCV, Open3D, RealSense, CubeEye und SensoPart." } },
+    { "id": "plan-simulate", "title": { "en": "Plan & Simulate", "de": "Planen & Simulieren" }, "meta": { "en": "KINEMATICS · COLLISION · FEASIBILITY", "de": "KINEMATIK · KOLLISION · MACHBARKEIT" }, "body": { "en": "Robot behavior is modelled before deployment through DH/MDH data, ROS, Gazebo, RViz, RoboDK, VTK, and Stäubli Robotics Suite.", "de": "Das Roboterverhalten wird vor dem Einsatz modelliert – mit DH/MDH-Daten, ROS, Gazebo, RViz, RoboDK, VTK und der Stäubli Robotics Suite." } },
+    { "id": "deploy-validate", "title": { "en": "Deploy & Validate", "de": "Inbetriebnehmen & Validieren" }, "meta": { "en": "TEST SCRIPTS · COMMISSIONING · HANDOVER", "de": "TESTSKRIPTE · INBETRIEBNAHME · ÜBERGABE" }, "body": { "en": "Workflows move from simulation to reliable operation through workspace validation, troubleshooting, repeatability testing, and structured documentation.", "de": "Workflows gehen von der Simulation in den zuverlässigen Betrieb – durch Arbeitsraumvalidierung, Fehlersuche, Wiederholgenauigkeitstests und strukturierte Dokumentation." } }
+  ],
+  "meta": { "version": 0, "source": "bundled", "engine": "seed" }
+}

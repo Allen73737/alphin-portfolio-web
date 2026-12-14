@@ -14,7 +14,10 @@
   // application code (src/**/*) and config (vite.config.ts) via its own HMR
   // pipeline, so including them here would cause a redundant full restart.
   "installOn": [
-    "package.json"
+    "package.json",
+    "frontend/package.json",
+    "backend/package.json",
+    "pnpm-workspace.yaml"
   ],
   // Files whose changes trigger only a dev server restart (no install).
   "restartOn": [".figma/make/source-path-aliases.json"]

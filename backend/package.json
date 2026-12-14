@@ -1,0 +1,20 @@
+{
+  "name": "@portfolio/backend",
+  "private": true,
+  "version": "0.0.1",
+  "type": "module",
+  "description": "Builds the portfolio's content from the resume, versions it, and streams rebuilds to open pages.",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node src/index.mjs",
+    "dev": "node --watch-path=src src/index.mjs",
+    "test": "node --test test/pipeline.test.mjs test/chat.test.mjs"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.19.0",
+    "pdf-parse": "^2.4.5",
+    "tesseract.js": "^7.0.0"
+  }
+}

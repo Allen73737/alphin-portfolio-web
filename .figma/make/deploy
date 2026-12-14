@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
 set -euo pipefail
+# the root build script builds frontend/ into the repo-root dist/
 pnpm run build
 figma make deploy --build-dir dist

@@ -59,6 +59,52 @@ The application is engineered with an emphasis on fluid performance, sensory vis
 
 ---
 
+## 🔁 Self-Building From the Resume
+
+The site's content (name, roles, projects, experience, skills, about text, contact details) lives in one portfolio JSON document. The backend builds that document from the resume, and the site rebuilds itself on screen whenever it changes.
+
+1. **Feed a resume**: upload it in the **Resume** tab of `/studio`, or save it into `backend/resume/`. PDF, TXT, Markdown, or hand-edited portfolio JSON.
+2. **Extract**: Claude reads the resume (PDFs natively) and writes the site copy in English and German. It is given the previous content, so anything the resume did not change keeps its exact wording. Without Claude credentials, an offline parser reads `.txt` / `.md` resumes (German then mirrors English).
+3. **Validate and diff**: the result is checked and compared with the live version, item by item.
+4. **Publish and stream**: each build becomes a new version (all kept, any can be restored). Every open page receives the build live over server-sent events.
+5. **Self-assembly**: open pages play a build sequence. A robot arm places each section on a blueprint while the real build log streams beside it, then the page re-mounts with the new content and marks changed items **NEW** / **UPDATED**. Returning visitors see a replay of what changed since their last visit.
+
+Without the backend, the site falls back to `frontend/public/portfolio.json` (written on every publish), then to the bundled `frontend/src/app/portfolio/default.json`.
+
+## 💬 Contact Requests & Live Chat
+
+1. A visitor sends a request from the chat button, the contact form or **Hire Me**.
+2. It appears live in the **Inbox** at `/studio`, where the admin accepts or declines it.
+3. Once accepted, both sides chat in real time, with online status, typing indicator, read receipts and unread counts. Either side can delete the conversation for good; the admin can also end or reopen it.
+
+The visitor's browser keeps a random key to its own conversation and the server stores only a hash of it. Conversations are saved in `backend/data/chats/` (not committed). Without the backend, the forms fall back to Formspree or the visitor's email app.
+
+### Opening the Studio
+
+- **On the computer running the backend:** open `/studio` on `localhost`. No login is needed.
+- **From anywhere else:** set `ADMIN_TOKEN` in `backend/.env`, restart the backend, and enter the token on the Studio page. Use HTTPS on a public site, so the token and messages are encrypted in transit.
+
+### Backend API
+
+| Method & path | Purpose |
+|---|---|
+| `GET /api/portfolio` | Live content (ETag cached) |
+| `GET /api/events` | Server-sent build events |
+| `GET /api/versions`, `GET /api/versions/:n` | Version history |
+| `POST /api/versions/:n/restore` | Make an older version live (admin) |
+| `POST /api/resume` | Upload a resume, file name in `X-Filename` (admin) |
+| `POST /api/portfolio` | Publish hand-edited JSON (admin) |
+| `POST /api/rebuild` | Rebuild from the stored resume (admin) |
+| `GET /api/resume` | The resume the live site was built from |
+| `POST /api/contact` | Send a contact request; returns the conversation and its key |
+| `GET /api/chat/:id/stream`, `POST /api/chat/:id/messages`, `DELETE /api/chat/:id` | Visitor's side of a conversation (key as bearer token) |
+| `GET /api/inbox/stream`, `POST /api/inbox/:id/accept` \| `decline` \| `close` \| `messages`, `DELETE /api/inbox/:id` | Admin's side (admin) |
+| `GET /api/health`, `GET /api/jobs` | Status and recent builds |
+
+Admin calls are allowed from the same machine, or from anywhere with `Authorization: Bearer $ADMIN_TOKEN` once `ADMIN_TOKEN` is set. Builds are rate-limited. Settings are documented in `backend/.env.example`.
+
+---
+
 ## 🛠️ Technology Stack
 
 | Layer | Technologies |
@@ -68,7 +114,8 @@ The application is engineered with an emphasis on fluid performance, sensory vis
 | **Animation & Physics** | Motion (Framer Motion v12), Lenis (smooth inertial scrolling) |
 | **3D Rendering** | Custom lightweight 3D math & Canvas rasterizer (`src/app/components/robot3d/`) |
 | **UI Components** | Radix UI primitives, Lucide Icons, Sonner notifications |
-| **Tooling & Linter** | oxfmt, Vite Plugins, pnpm |
+| **Backend** | Node 22 (no framework), Anthropic SDK (Claude reads the resume), server-sent events |
+| **Tooling & Linter** | oxfmt, Vite Plugins, pnpm workspaces |
 
 ---
 
@@ -76,34 +123,46 @@ The application is engineered with an emphasis on fluid performance, sensory vis
 
 ```text
 alphin-portfolio/
-├── .figma/                     # Figma Make environment configuration & scripts
-├── public/                     # Static assets
-├── src/
-│   ├── app/
-│   │   ├── components/
-│   │   │   ├── figma/          # Fallback image utilities
-│   │   │   ├── robot3d/        # Custom 3D engine, matrix math & robot models
-│   │   │   │   ├── engine.ts   # 3D vector, matrix & projection math pipeline
-│   │   │   │   └── robots.tsx  # Preloader3D, RobotShowcase & RobotHead models
-│   │   │   ├── ui/             # Radix & customized UI component library
-│   │   │   ├── contact.tsx     # Contact form, direct inquiry terminal & footer
-│   │   │   ├── fx.tsx          # Custom cursor, robot buddy, gears, radar & HUD effects
-│   │   │   ├── hero.tsx        # Hero section with interactive 3D robot arm
-│   │   │   ├── nav.tsx         # Navbar with language toggle & simple mode switch
-│   │   │   ├── overlays.tsx    # Hire modal, CV viewer & Recruiter Mode dossier
-│   │   │   └── sections.tsx    # WorkSection, KinematicsLab, Skills, SystemsLab & Timeline
-│   │   ├── config.ts           # Site configuration (domain, formspree, analytics)
-│   │   ├── i18n.ts             # English & German dictionary and translation helpers
-│   │   ├── lib.ts              # Global state, projects data, skills & performance flags
-│   │   ├── services.ts         # Contact form submission and analytics adapters
-│   │   └── App.tsx             # Main application orchestrator & theme setup
-│   ├── imports/                # Project media, CV assets and photography
-│   ├── styles/                 # Fonts, Tailwind and typography styling
-│   └── main.tsx                # Application entry point
-├── package.json                # Project dependencies and build scripts
-├── tsconfig.json               # TypeScript compiler configuration
-├── vite.config.ts              # Vite bundler configuration
-└── README.md                   # Project documentation
+├── .figma/                         # Figma Make environment configuration & scripts
+├── package.json                    # Workspace scripts: dev, build, server, test
+├── pnpm-workspace.yaml             # Workspace packages: frontend, backend
+├── frontend/                       # @portfolio/frontend — the website
+│   ├── public/                     # Static assets (+ portfolio.json snapshot)
+│   ├── src/
+│   │   ├── app/
+│   │   │   ├── components/
+│   │   │   │   ├── robot3d/        # Custom 3D engine, matrix math & robot models
+│   │   │   │   ├── ui/             # Radix & customized UI component library
+│   │   │   │   ├── builder.tsx     # Self-build sequence, build badge, NEW/UPDATED tags
+│   │   │   │   ├── contact.tsx     # Contact form & footer
+│   │   │   │   ├── fx.tsx          # Cursor, robot buddy, gears, radar & HUD effects
+│   │   │   │   ├── hero.tsx        # Hero with the robot arm writing the name
+│   │   │   │   ├── nav.tsx         # Navbar, language toggle & simple mode
+│   │   │   │   ├── overlays.tsx    # Hire modal, CV viewer & Recruiter Mode
+│   │   │   │   └── sections.tsx    # Work, Kinematics Lab, About, Timeline, Skills
+│   │   │   ├── portfolio/          # Content model, bundled default.json, API client
+│   │   │   ├── studio/             # /studio admin area: Inbox and Resume
+│   │   │   ├── lib.ts              # Content bindings for every section
+│   │   │   └── App.tsx             # Orchestrator: live content, builds, theme
+│   │   ├── imports/                # Media, CV assets and photography
+│   │   └── main.tsx                # Entry point (site or /studio)
+│   ├── vite.config.ts              # Vite config (/api proxy, build → ../dist)
+│   └── vite.figma.config.ts        # Figma Make wrapper
+└── backend/                        # @portfolio/backend — the API
+    ├── src/
+    │   ├── index.mjs               # HTTP server, routes, auth, static hosting
+    │   ├── pipeline.mjs            # Build queue: ingest → extract → validate → diff → publish
+    │   ├── extract/claude.mjs      # Resume → content with Claude
+    │   ├── extract/text.mjs        # Offline parser for .txt / .md resumes
+    │   ├── schema.mjs              # Output schema & validator
+    │   ├── diff.mjs                # Per-item change detection
+    │   ├── store.mjs               # Versioned storage
+    │   ├── chat.mjs                # Contact requests & live chat
+    │   ├── bus.mjs                 # Server-sent events
+    │   └── watch.mjs               # Watches backend/resume/
+    ├── test/                       # node --test suite
+    ├── resume/                     # Drop a resume here to rebuild
+    └── .env.example                # Backend settings
 ```
 
 ---
@@ -129,26 +188,36 @@ Ensure you have the following installed on your machine:
    pnpm install
    ```
 
-3. **Start the local development server:**
+3. **Let Claude read resumes** (needed for PDFs; without it only `.txt` / `.md` resumes work, in English only):
    ```bash
-   pnpm run dev
+   # backend/.env
+   ANTHROPIC_API_KEY=your-key     # or sign in once with `ant auth login`
    ```
 
-4. **Open in browser:**
-   Navigate to `http://localhost:5173` (or the port specified in terminal).
+4. **Start both halves** in two terminals:
+   ```bash
+   pnpm server      # backend on :8787
+   pnpm dev         # frontend on :8443, proxies /api to the backend
+   ```
 
-### Available Scripts
+5. **Open** the site, and `/studio` to upload a resume.
 
-- `pnpm run dev` — Starts the development server with Hot Module Replacement (HMR).
-- `pnpm run build` — Compiles TypeScript and builds the production bundle into `/dist`.
-- `pnpm run preview` — Locally previews the production build.
-- `pnpm run format` — Formats source files using `oxfmt`.
+### Available Scripts (run from the repo root)
+
+- `pnpm dev` — Frontend dev server with HMR.
+- `pnpm server` / `pnpm server:dev` — Backend (`:dev` restarts on code changes).
+- `pnpm build` — Builds the frontend into the root `/dist`.
+- `pnpm start` — Builds, then serves site + API from the backend in one process.
+- `pnpm test` — Backend test suite.
+- `pnpm format` — Formats source files using `oxfmt`.
 
 ---
 
 ## ⚙️ Configuration
 
-Site-wide options can be configured in [src/app/config.ts](file:///C:/My_Project/alphin-portfolio/src/app/config.ts):
+Backend settings (Claude model, admin token, folders, CORS) are in `backend/.env.example`; copy it to `backend/.env`.
+
+Site-wide frontend options are in [frontend/src/app/config.ts](frontend/src/app/config.ts):
 
 ```typescript
 export const SITE = {

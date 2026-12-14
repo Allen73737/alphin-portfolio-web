@@ -3,6 +3,11 @@ dist/
 build/
 .cache/
 .env*
+!.env.example
+# portfolio backend: build versions and uploaded resumes stay local
+/backend/data/
+/backend/resume/*
+!/backend/resume/README.md
 .vite/
 vite.config.*.timestamp-*
 *.tsbuildinfo

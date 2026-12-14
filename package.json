@@ -7,6 +7,10 @@
     "build": "vite build --config vite.figma.config.ts",
     "dev": "vite --host 0.0.0.0 --config vite.figma.config.ts",
     "preview": "vite preview --config vite.figma.config.ts",
+    "server": "pnpm --filter @portfolio/backend start",
+    "server:dev": "pnpm --filter @portfolio/backend dev",
+    "start": "pnpm build && pnpm server",
+    "test": "pnpm --filter @portfolio/backend test",
     "format": "oxfmt"
   },
   "dependencies": {

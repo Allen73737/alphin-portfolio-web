@@ -1,0 +1,2 @@
+/* Web fonts are linked from index.html (preconnect + stylesheet), so the
+   browser fetches them in parallel with the app instead of after this CSS. */
