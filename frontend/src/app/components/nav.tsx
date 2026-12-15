@@ -107,7 +107,7 @@ export function Nav({onHireClick,onRecruiterClick,simple,onToggleSimple}:{onHire
   const lm=lightMode;
   const lCol=lm?"#0a0a0a":"#fff";
   const bg=scrolled?(lm?"rgba(236,232,225,0.97)":"rgba(5,5,5,0.96)"):"rgba(0,0,0,0)";
-  const links:[string,string][]=[["work",t("Work","Projekte")],["lab",t("Lab","Labor")],["about",t("About","Über mich")],["skills","Skills"],["contact",t("Contact","Kontakt")]];
+  const links:[string,string][]=[["work",t("Work","Projekte")],...(!simple?[["lab",t("Lab","Labor")] as [string,string]]:[]),["about",t("About","Über mich")],["skills","Skills"],["contact",t("Contact","Kontakt")]];
 
   /* CTA button style — solid/filled (inverted from page) */
   const ctaBg=lm?"#0a0a0a":"#fff";

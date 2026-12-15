@@ -17,7 +17,7 @@ fs.mkdirSync(path.join(dir, "empty-dist"));
 function start(extraEnv = {}) {
   return new Promise((resolve, reject) => {
     server = spawn(process.execPath, [path.join(here, "../src/index.mjs")], {
-      env: { ...process.env, API_PORT: PORT, API_HOST: "127.0.0.1", ADMIN_USER: "admin", ADMIN_PASS: "", ADMIN_TOKEN: "", CLAUDE_DISABLED: "1", DATA_DIR: path.join(dir, "data"), RESUME_DIR: path.join(dir, "resume"), SNAPSHOT_FILE: "off", STATIC_DIR: path.join(dir, "empty-dist"), ...extraEnv },
+      env: { ...process.env, API_PORT: PORT, API_HOST: "127.0.0.1", DATABASE_URL: "", ADMIN_USER: "admin", ADMIN_PASS: "", ADMIN_TOKEN: "", CLAUDE_DISABLED: "1", DATA_DIR: path.join(dir, "data"), RESUME_DIR: path.join(dir, "resume"), SNAPSHOT_FILE: "off", STATIC_DIR: path.join(dir, "empty-dist"), ...extraEnv },
     });
     server.stdout.on("data", (d) => String(d).includes("portfolio backend") && resolve());
     server.stderr.on("data", (d) => console.error(String(d)));

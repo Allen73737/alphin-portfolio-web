@@ -33,7 +33,7 @@ export type Portfolio = {
   timeline: { id: string; period: L; role: L; org: L; detail: L; kind: "work" | "education" }[];
   skills: { id: string; label: L; score: number; items: string[] }[];
   phases: { id: string; title: L; meta: L; body: L }[];
-  meta?: { version?: number; builtAt?: string; source?: string; engine?: string; hash?: string };
+  meta?: { version?: number; builtAt?: string; source?: string; engine?: string; hash?: string; diff?: Diff };
 };
 
 /* per-section list of item ids that were added or changed in a build */

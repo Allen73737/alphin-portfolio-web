@@ -6,6 +6,7 @@
 import crypto from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
+import { dbEnabled, initDb, query } from "./db.mjs";
 
 export class ChatError extends Error {
   constructor(status, message) {
@@ -35,6 +36,14 @@ export function createChat(dir) {
   const file = (id) => path.join(dir, `${id}.json`);
 
   async function init() {
+    if (dbEnabled()) {
+      await initDb();
+      const res = await query("SELECT data FROM chat_conversations");
+      for (const row of res.rows) {
+        if (row.data?.id) chats.set(row.data.id, row.data);
+      }
+      return;
+    }
     await fs.mkdir(dir, { recursive: true });
     for (const name of await fs.readdir(dir)) {
       if (!/^[a-f0-9]{16}\.json$/.test(name)) continue;
@@ -50,6 +59,13 @@ export function createChat(dir) {
   function save(c) {
     const job = (writes.get(c.id) || Promise.resolve()).catch(() => {}).then(async () => {
       if (!chats.has(c.id)) return; // deleted meanwhile
+      if (dbEnabled()) {
+        await query(
+          "INSERT INTO chat_conversations (id, data, updated_at) VALUES ($1, $2::jsonb, NOW()) ON CONFLICT (id) DO UPDATE SET data = EXCLUDED.data, updated_at = NOW()",
+          [c.id, JSON.stringify(c)],
+        );
+        return;
+      }
       const tmp = `${file(c.id)}.tmp`;
       await fs.writeFile(tmp, JSON.stringify(c, null, 2));
       await fs.rename(tmp, file(c.id));
@@ -200,7 +216,8 @@ export function createChat(dir) {
     chats.delete(c.id);
     await (writes.get(c.id) || Promise.resolve()).catch(() => {});
     writes.delete(c.id);
-    await fs.rm(file(c.id), { force: true });
+    if (dbEnabled()) await query("DELETE FROM chat_conversations WHERE id = $1", [c.id]);
+    else await fs.rm(file(c.id), { force: true });
     toAdmins({ type: "removed", id: c.id });
     toVisitor(c.id, { type: "removed" });
   }

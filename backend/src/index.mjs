@@ -9,6 +9,7 @@ import path from "node:path";
 import zlib from "node:zlib";
 import crypto from "node:crypto";
 import { CONFIG, ROOT } from "./config.mjs";
+import { dbEnabled } from "./db.mjs";
 import * as store from "./store.mjs";
 import * as bus from "./bus.mjs";
 import { diff } from "./diff.mjs";
@@ -417,6 +418,7 @@ server.keepAliveTimeout = 5_000;
 server.listen(CONFIG.port, CONFIG.host, () => {
   console.log(`portfolio backend  http://localhost:${CONFIG.port}`);
   console.log(`  live version     v${store.currentVersion()}`);
+  console.log(`  storage          ${dbEnabled() ? "PostgreSQL (DATABASE_URL)" : `local disk (${path.relative(ROOT, CONFIG.dataDir) || "data"}/)`}`);
   console.log(`  resume folder    ${path.relative(ROOT, CONFIG.watchDir)}/  (drop ${ACCEPTED.join(" ")} to rebuild)`);
   console.log(`  static site      ${fs.existsSync(DIST) ? path.relative(ROOT, DIST) : "not built (pnpm build)"}`);
   console.log(`  claude           ${!claudeEnabled() ? "disabled: text parser only" : claudeCredentials() ? CONFIG.model : "no credentials: PDF resumes need ANTHROPIC_API_KEY in backend/.env"}`);

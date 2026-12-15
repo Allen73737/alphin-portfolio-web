@@ -1,6 +1,7 @@
 /* Ultra-powerful offline PDF resume extractor with multi-page header/footer
    deduplication, glyph/ligature normalization, hyperlink harvesting, and
    per-page Tesseract.js OCR fallback for scanned or image-only PDFs. */
+import os from "node:os";
 import { PDFParse } from "pdf-parse";
 import { createWorker } from "tesseract.js";
 import { extractFromText } from "./text.mjs";
@@ -77,7 +78,7 @@ async function ocrPages(parser, pageNumbers, totalPages, log) {
   const pages = shot?.pages || [];
   if (!pages.length) return new Map();
 
-  const worker = await createWorker("eng");
+  const worker = await createWorker("eng", 1, { cachePath: os.tmpdir() });
   const out = new Map();
   try {
     for (let i = 0; i < pages.length; i++) {

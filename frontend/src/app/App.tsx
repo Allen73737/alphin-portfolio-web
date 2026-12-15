@@ -8,6 +8,7 @@ import { useLowPowerMode, lenisRef, scrollToTarget, SIMPLE, setSimpleFlag, PROFI
    offset on reload made Lenis glide down the page on its own */
 if(typeof history!=="undefined"&&"scrollRestoration" in history)history.scrollRestoration="manual";
 import { fetchPortfolio, subscribeBuilds, lastSeenVersion, markSeen, type Source, type Diff, type Portfolio } from "./portfolio/store";
+import { parseReady } from "./portfolio/parseClient";
 import { SelfBuild, BuildBadge, replayRun, replayScript, type BuildRun } from "./components/builder";
 import { useLang, t } from "./i18n";
 import { initAnalytics, track } from "./services";
@@ -46,7 +47,8 @@ function applyMeta() {
 
 /* ─── APP ────────────────────────────────────────────────────────── */
 export default function App() {
-  const [loading,setLoading]=useState(()=>!SIMPLE),[ready,setReady]=useState(()=>SIMPLE);
+  const [returning] = useState(()=>{try{return sessionStorage.getItem("portfolio-restore-scroll")==="1";}catch{return false;}});
+  const [loading,setLoading]=useState(()=>!SIMPLE&&!returning),[ready,setReady]=useState(()=>SIMPLE||returning);
   const [transitioning,setTransitioning]=useState(false);
   const [transitionTone,setTransitionTone]=useState<"black"|"white">("black");
   const [transitionLabel,setTransitionLabel]=useState("SECTION");
@@ -179,6 +181,20 @@ export default function App() {
     raf=requestAnimationFrame(frame);
     return()=>{cancelAnimationFrame(raf);lenis.destroy();lenisRef.current=null;};
   },[lowPower]);
+  // restore scroll offset when returning from /studio ("OPEN SITE")
+  useEffect(()=>{
+    if(!ready)return;
+    try{
+      if(sessionStorage.getItem("portfolio-restore-scroll")==="1"){
+        const y=Number(sessionStorage.getItem("portfolio-last-scroll")||"0");
+        sessionStorage.removeItem("portfolio-restore-scroll");
+        sessionStorage.removeItem("portfolio-last-scroll");
+        if(Number.isFinite(y)&&y>0){
+          setTimeout(()=>scrollToTarget(y,true),80);
+        }
+      }
+    }catch{/* storage blocked */}
+  },[ready]);
   // freeze page scroll while an overlay is open
   const anyOverlay=hireOpen||cvOpen||recruiterOpen;
   useEffect(()=>{
@@ -280,8 +296,8 @@ export default function App() {
       <AnimatePresence>{loading&&<Preloader3D onDone={done}/>}</AnimatePresence>
       <AnimatePresence>{transitioning&&<RoboticTransition tone={transitionTone} label={transitionLabel} onDone={()=>setTransitioning(false)}/>}</AnimatePresence>
       <AnimatePresence>{run&&<SelfBuild key={run.id} run={run} onDeploy={onDeploy} onClose={closeRun}/>}</AnimatePresence>
-      {!loading&&<BuildBadge connected={connected} source={source} onReplay={replay} onOpenStudio={()=>{window.location.href=`${import.meta.env.BASE_URL}studio`;}}/>}
-      {!loading&&source==="live"&&<Suspense fallback={null}><ChatWidget/></Suspense>}
+      {!loading&&<BuildBadge connected={connected} source={source} onReplay={replay} onOpenStudio={()=>{try{sessionStorage.setItem("portfolio-last-scroll",String(Math.round(window.scrollY)));}catch{/* storage blocked */}window.location.href=`${import.meta.env.BASE_URL}studio`;}}/>}
+      {!loading&&(source==="live"||connected||parseReady)&&<Suspense fallback={null}><ChatWidget/></Suspense>}
       {/* keyed by language and content revision: either change re-mounts the page so every section rebuilds */}
       <Fragment key={`${lang}-${simple?1:0}-${rev}`}>
       <Suspense fallback={null}>
@@ -296,7 +312,7 @@ export default function App() {
         <Ticker/>
         {/* The former featured case-study route was removed; work now flows directly into the lab. */}
         <WorkSection/>
-        <KinematicsLab/>
+        {!SIMPLE&&<KinematicsLab/>}
         <Statement/>
         {!simple&&<RobotShowcase lowPower={lowPower}/>}
         <About/>

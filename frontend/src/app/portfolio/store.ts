@@ -1,11 +1,18 @@
-/* Client side of the self-building portfolio: loads the live content from
-   the backend (falling back to the static snapshot, then the bundled copy)
-   and listens for rebuilds over server-sent events.                    */
+/* Client side of the self-building portfolio powered by Back4App (Parse Server).
+   Loads live portfolio versions, syncs rebuilds across open tabs via LiveQuery
+   or visibility-aware polling, and runs PDF + OCR parsing directly in the browser. */
 import fallback from "./default.json";
+import { adminPublicReadAcl, Parse, parseReady, subscribeParseQuery } from "./parseClient";
+import { diffPortfolio, normalizePortfolio } from "./validate";
 import type { Portfolio, Diff, BuildEvent } from "./types";
 
 export type { Portfolio, Diff, BuildEvent };
 export const BUNDLED = fallback as unknown as Portfolio;
+export type Source = "live" | "snapshot" | "bundled";
+export const apiBase = (import.meta.env.BASE_URL || "/").replace(/\/$/, "");
+
+let liveResumeUrl = "";
+export const getLiveResumeUrl = () => liveResumeUrl;
 
 const isPortfolio = (x: unknown): x is Portfolio =>
   !!x && typeof x === "object" && (x as Portfolio).schemaVersion === 1 && Array.isArray((x as Portfolio).projects);
@@ -24,54 +31,261 @@ async function getJson(url: string, timeoutMs = 2500): Promise<unknown> {
   }
 }
 
-export type Source = "live" | "snapshot" | "bundled";
-export const apiBase = (import.meta.env.BASE_URL || "/").replace(/\/$/, "");
+async function sha256Hex(buf: ArrayBuffer): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", buf);
+  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("").slice(0, 16);
+}
 
-/* the newest content available: backend, then static snapshot, then bundle */
+/* Fetch current live portfolio from Back4App, falling back to snapshot or bundle */
 export async function fetchPortfolio(): Promise<{ data: Portfolio; source: Source }> {
-  const live = await getJson(`${apiBase}/api/portfolio`, 6000);
-  if (isPortfolio(live)) return { data: live, source: "live" };
+  if (parseReady) {
+    try {
+      const st = await new Parse.Query("PortfolioState").equalTo("key", "live").first();
+      if (st?.get("resumeUrl")) liveResumeUrl = String(st.get("resumeUrl"));
+      const curVer = st?.get("currentVersion");
+      const vq = new Parse.Query("PortfolioVersion");
+      if (typeof curVer === "number" && curVer > 0) vq.equalTo("version", curVer);
+      else vq.descending("version");
+      const vObj = await vq.first();
+      const doc = vObj?.get("doc");
+      if (isPortfolio(doc)) {
+        return { data: doc, source: "live" };
+      }
+    } catch {
+      /* fall through to snapshot / bundled */
+    }
+  }
   const snap = await getJson(`${apiBase}/portfolio.json`);
   if (isPortfolio(snap)) return { data: snap, source: "snapshot" };
   return { data: BUNDLED, source: "bundled" };
 }
 
-/* live build stream; reconnects on its own. Returns an unsubscribe. */
+/* Subscribe to live portfolio version updates across all open tabs */
 export function subscribeBuilds(onEvent: (ev: BuildEvent) => void, onStatus?: (connected: boolean) => void) {
-  if (typeof EventSource === "undefined") return () => {};
-  const es = new EventSource(`${apiBase}/api/events`);
-  const types: BuildEvent["type"][] = ["hello", "build:start", "build:stage", "build:log", "build:done", "build:skip", "build:error"];
-  for (const t of types) es.addEventListener(t, (e) => {
-    try { onEvent(JSON.parse((e as MessageEvent).data)); } catch { /* malformed event */ }
-  });
-  es.onopen = () => onStatus?.(true);
-  es.onerror = () => {
-    onStatus?.(false);
-    // no backend at all (static hosting): stop retrying
-    if (es.readyState === EventSource.CLOSED) es.close();
-  };
-  return () => es.close();
+  if (!parseReady) return () => {};
+  let first = true;
+  let lastVersion = 0;
+
+  return subscribeParseQuery(
+    () => new Parse.Query("PortfolioState").equalTo("key", "live"),
+    {
+      pollMs: 25_000,
+      onStatus,
+      onData: async (rows) => {
+        const st = rows[0];
+        if (st?.get("resumeUrl")) liveResumeUrl = String(st.get("resumeUrl"));
+        const ver = Number(st?.get("currentVersion") || 0);
+        if (first) {
+          first = false;
+          lastVersion = ver;
+          onEvent({ type: "hello", version: ver || null, clients: 1 });
+          return;
+        }
+        if (ver && ver !== lastVersion) {
+          lastVersion = ver;
+          try {
+            const vObj = await new Parse.Query("PortfolioVersion").equalTo("version", ver).first();
+            const diff: Diff = vObj?.get("doc")?.meta?.diff || {};
+            onEvent({ type: "build:done", jobId: `sync-${ver}`, version: ver, diff });
+          } catch {
+            onEvent({ type: "build:done", jobId: `sync-${ver}`, version: ver, diff: {} });
+          }
+        }
+      },
+    },
+  );
 }
 
-/* the last version this visitor saw, so a returning visitor watches the
-   site rebuild with what changed since their last visit */
 const SEEN_KEY = "portfolio-seen-version";
-export const lastSeenVersion = () => { try { return Number(localStorage.getItem(SEEN_KEY)) || 0; } catch { return 0; } };
-export const markSeen = (v: number) => { try { localStorage.setItem(SEEN_KEY, String(v)); } catch { /* storage blocked */ } };
+export const lastSeenVersion = () => {
+  try { return Number(localStorage.getItem(SEEN_KEY)) || 0; } catch { return 0; }
+};
+export const markSeen = (v: number) => {
+  try { localStorage.setItem(SEEN_KEY, String(v)); } catch { /* storage blocked */ }
+};
 
-/* admin calls used by the studio */
-export async function api<T = unknown>(path: string, opts: { method?: string; body?: BodyInit; token?: string; headers?: Record<string, string> } = {}): Promise<T> {
-  const res = await fetch(`${apiBase}/api${path}`, {
-    method: opts.method || "GET",
-    body: opts.body,
-    headers: { ...(opts.token ? { Authorization: `Bearer ${opts.token}` } : {}), ...opts.headers },
+/* ─── Admin Build Pipeline (runs in browser, saves to Back4App) ──── */
+export async function getLiveState() {
+  if (!parseReady) throw new Error("Back4App is not configured (set VITE_PARSE_APP_ID & VITE_PARSE_JS_KEY)");
+  const [st, versions] = await Promise.all([
+    new Parse.Query("PortfolioState").equalTo("key", "live").first(),
+    new Parse.Query("PortfolioVersion").descending("version").limit(100).find(),
+  ]);
+  const curVer = Number(st?.get("currentVersion") || 0);
+  const current = versions.find((v) => v.get("version") === curVer) || versions[0] || null;
+  return { st: st || null, versions, currentDoc: (current?.get("doc") as Portfolio) || BUNDLED };
+}
+
+async function saveNewVersion(
+  next: Portfolio,
+  opts: { source: string; engine: string; hash?: string | null; resumeName?: string; resumeUrl?: string; diff: Diff & { summary: string[] } },
+) {
+  const { st, versions } = await getLiveState();
+  const maxVer = versions.reduce((m, v) => Math.max(m, Number(v.get("version") || 0)), 0);
+  const version = Math.max(Number(st?.get("latestVersion") || 0), maxVer) + 1;
+  const builtAt = new Date().toISOString();
+  const doc = {
+    ...next,
+    meta: { version, builtAt, source: opts.source, engine: opts.engine, hash: opts.hash ?? undefined, diff: opts.diff },
+  };
+
+  const acl = adminPublicReadAcl();
+
+  const verObj = new Parse.Object("PortfolioVersion");
+  verObj.setACL(acl);
+  verObj.set({
+    version,
+    doc,
+    builtAt,
+    source: opts.source,
+    engine: opts.engine,
+    summary: opts.diff.summary || [],
   });
-  const ct = res.headers.get("content-type") || "";
-  const data = ct.includes("json") ? await res.json() : null;
-  if (!res.ok) {
-    const reason = (data as { error?: string } | null)?.error;
-    // `answered`: the backend itself refused, as opposed to being unreachable
-    throw Object.assign(new Error(reason || `request failed (${res.status})`), { answered: Boolean(reason) && res.status < 500 });
+  await verObj.save();
+
+  const stateObj = st || new Parse.Object("PortfolioState");
+  stateObj.setACL(acl);
+  stateObj.set({
+    key: "live",
+    currentVersion: version,
+    latestVersion: version,
+    resumeName: opts.resumeName ?? st?.get("resumeName") ?? "",
+    resumeUrl: opts.resumeUrl ?? st?.get("resumeUrl") ?? "",
+    resumeHash: opts.hash ?? st?.get("resumeHash") ?? "",
+    updatedAtIso: builtAt,
+  });
+  await stateObj.save();
+
+  if (opts.resumeUrl) liveResumeUrl = opts.resumeUrl;
+  return doc;
+}
+
+export async function publishResumeFile(file: File, onEvent: (ev: BuildEvent) => void, force = false) {
+  if (!parseReady) throw new Error("Back4App is not configured");
+  const jobId = Math.random().toString(36).slice(2, 10);
+  const emit = onEvent;
+  const log = (line: string) => emit({ type: "build:log", jobId, line });
+  const stage = (s: string, label: string, progress: number) => emit({ type: "build:stage", jobId, stage: s, label, progress });
+
+  emit({ type: "build:start", jobId, source: file.name });
+  const t0 = Date.now();
+
+  try {
+    const ext = file.name.split(".").pop()?.toLowerCase() || "";
+    if (!["pdf", "txt", "md", "markdown", "json"].includes(ext)) {
+      throw new Error("unsupported file type: use .pdf, .txt, .md, .markdown, .json");
+    }
+
+    const buf = await file.arrayBuffer();
+    const hash = await sha256Hex(buf);
+    stage("ingest", "Scanning resume", 0.1);
+    log(`${file.name} · ${(buf.byteLength / 1024).toFixed(1)} KB · sha ${hash}`);
+
+    const { st, currentDoc } = await getLiveState();
+    if (!force && st?.get("resumeHash") === hash && currentDoc?.meta?.version) {
+      log("resume unchanged since the live version: nothing to rebuild");
+      emit({ type: "build:skip", jobId, reason: "resume unchanged" });
+      return;
+    }
+
+    let raw: any;
+    let engine = "browser-text-parser";
+    stage("extract", "Extracting experience, projects & skills", 0.28);
+
+    const { extractFromPdfBuffer, extractFromText } = await import("./resumeParser");
+    if (ext === "json") {
+      raw = JSON.parse(new TextDecoder().decode(buf));
+      engine = "manual";
+    } else if (ext === "pdf") {
+      const header = new TextDecoder().decode(buf.slice(0, 5));
+      if (header !== "%PDF-") throw new Error("this file is not a valid PDF");
+      raw = await extractFromPdfBuffer(buf, currentDoc, log);
+      engine = "browser-pdf-ocr";
+      log("parsed locally in browser (PDF + OCR) · German copy mirrors English");
+    } else {
+      raw = extractFromText(new TextDecoder().decode(buf), currentDoc);
+      log("parsed locally in browser (text parser) · German copy mirrors English");
+    }
+
+    stage("validate", "Validating structure", 0.68);
+    const next = normalizePortfolio(raw, currentDoc);
+    log(`${next.projects.length} projects · ${next.timeline.length} timeline entries · ${next.skills.length} skill domains · ${next.roles.length} roles`);
+
+    stage("diff", "Comparing with the live site", 0.8);
+    const d = diffPortfolio(currentDoc, next);
+    for (const line of d.summary) log(line);
+    if (!d.summary.length && !force) {
+      log("content identical to the live version: no new version published");
+      emit({ type: "build:skip", jobId, reason: "no content changes" });
+      return;
+    }
+
+    stage("publish", "Uploading resume & publishing", 0.9);
+    let resumeUrl = String(st?.get("resumeUrl") || "");
+    try {
+      const safeName = `${hash}-${file.name.replace(/[^\w.-]+/g, "_")}`;
+      const parseFile = new Parse.File(safeName, file, file.type || "application/octet-stream");
+      await parseFile.save();
+      resumeUrl = parseFile.url() || resumeUrl;
+    } catch {
+      log("note: file upload skipped, portfolio JSON saved to Back4App");
+    }
+
+    const doc = await saveNewVersion(next, { source: file.name, engine, hash, resumeName: file.name, resumeUrl, diff: d });
+    log(`version ${doc.meta.version} is live · built in ${((Date.now() - t0) / 1000).toFixed(1)} s`);
+    emit({ type: "build:done", jobId, version: doc.meta.version!, diff: d });
+  } catch (err) {
+    const msg = err instanceof SyntaxError ? `invalid JSON: ${err.message}` : (err as Error).message;
+    log(`✕ ${msg}`);
+    emit({ type: "build:error", jobId, error: msg });
   }
-  return data as T;
+}
+
+export async function rebuildStoredResume(onEvent: (ev: BuildEvent) => void) {
+  const { st } = await getLiveState();
+  const url = st?.get("resumeUrl");
+  if (!url) throw new Error("no uploaded resume found in Back4App yet");
+  const res = await fetch(url);
+  if (!res.ok) throw new Error("could not download stored resume");
+  const blob = await res.blob();
+  const file = new File([blob], st?.get("resumeName") || "resume.pdf", { type: blob.type || "application/pdf" });
+  return publishResumeFile(file, onEvent, true);
+}
+
+export async function publishManualPortfolio(raw: unknown, onEvent: (ev: BuildEvent) => void) {
+  const jobId = Math.random().toString(36).slice(2, 10);
+  onEvent({ type: "build:start", jobId, source: "studio edit" });
+  try {
+    const { currentDoc } = await getLiveState();
+    onEvent({ type: "build:stage", jobId, stage: "validate", label: "Validating JSON", progress: 0.5 });
+    const next = normalizePortfolio(raw, currentDoc);
+    const d = diffPortfolio(currentDoc, next);
+    onEvent({ type: "build:stage", jobId, stage: "publish", label: "Publishing", progress: 0.88 });
+    const doc = await saveNewVersion(next, { source: "studio edit", engine: "manual", diff: d });
+    onEvent({ type: "build:log", jobId, line: `version ${doc.meta.version} is live` });
+    onEvent({ type: "build:done", jobId, version: doc.meta.version!, diff: d });
+  } catch (err) {
+    const msg = (err as Error).message;
+    onEvent({ type: "build:log", jobId, line: `✕ ${msg}` });
+    onEvent({ type: "build:error", jobId, error: msg });
+  }
+}
+
+export async function restorePortfolioVersion(version: number, onEvent: (ev: BuildEvent) => void) {
+  if (!parseReady) throw new Error("Back4App is not configured");
+  const jobId = `restore-${version}`;
+  onEvent({ type: "build:start", jobId, source: `version ${version}` });
+  const { st, versions, currentDoc } = await getLiveState();
+  const target = versions.find((v) => v.get("version") === version);
+  const doc = target?.get("doc") as Portfolio | undefined;
+  if (!doc) throw new Error(`version ${version} not found`);
+  const d = diffPortfolio(currentDoc, doc);
+
+  const stateObj = st || new Parse.Object("PortfolioState");
+  stateObj.setACL(adminPublicReadAcl());
+  stateObj.set({ key: "live", currentVersion: version, updatedAtIso: new Date().toISOString() });
+  await stateObj.save();
+
+  onEvent({ type: "build:log", jobId, line: `restored version ${version}` });
+  onEvent({ type: "build:done", jobId, version, diff: d });
 }

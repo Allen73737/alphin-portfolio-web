@@ -8,6 +8,7 @@ import Lenis from "lenis";
 import { t } from "../i18n";
 import { sendInquiry, track } from "../services";
 import { setChatOpen } from "../portfolio/chat";
+import { parseReady } from "../portfolio/parseClient";
 import { ArrowUpRight, Github, Linkedin, Mail, ExternalLink } from "lucide-react";
 import { ImageWithFallback } from "@/app/components/figma/ImageWithFallback";
 import alphinPhoto from "@/imports/Picture3.png";
@@ -155,7 +156,7 @@ export function Footer() {
   const ref=useRef<HTMLElement>(null);
   const {scrollYProgress}=useScroll({target:ref,offset:["start end","end end"]});
   const nameY=useTransform(scrollYProgress,[0.35,1],["55%","0%"]);
-  const navLinks:[string,string][]=[["work",t("Work","Projekte")],["lab",t("Lab","Labor")],["anatomy",t("Anatomy","Anatomie")],["about",t("About","Über mich")],["skills","Skills"],["contact",t("Contact","Kontakt")]];
+  const navLinks:[string,string][]=[["work",t("Work","Projekte")],...(!SIMPLE?[["lab",t("Lab","Labor")] as [string,string]]:[]),["anatomy",t("Anatomy","Anatomie")],["about",t("About","Über mich")],["skills","Skills"],["contact",t("Contact","Kontakt")]];
   const contacts=contactLinks().map(c=>({l:c.label,v:c.kind==="linkedin"?c.v.replace(/^linkedin\.com\//,""):c.v,href:c.href}));
   const head:React.CSSProperties={fontFamily:MN,fontSize:"12px",color:"rgba(0,0,0,0.55)",letterSpacing:"0.2em",marginBottom:18,paddingBottom:12,borderBottom:"1px solid rgba(0,0,0,0.1)"};
   const link="group flex items-center justify-between gap-3 py-2.5 text-black/70 transition-colors hover:text-black";
@@ -180,10 +181,17 @@ export function Footer() {
           </div>
           <div className="flex flex-wrap gap-3 lg:justify-end">
             <Mag str={0.14}>
-              <a href={mailHref()} data-cur="MAIL" className="group flex items-center gap-3 rounded-full bg-black px-8 py-5 text-white transition-transform"
-                style={{fontFamily:BG,fontWeight:800,fontSize:"1.1rem",textDecoration:"none"}}>
-                {t("Start a conversation","Gespräch starten")} <ArrowUpRight size={18} className="transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5"/>
-              </a>
+              {parseReady?(
+                <button type="button" onClick={()=>setChatOpen(true)} data-cur="CHAT" className="group flex items-center gap-3 rounded-full bg-black px-8 py-5 text-white transition-transform"
+                  style={{fontFamily:BG,fontWeight:800,fontSize:"1.1rem"}}>
+                  {t("Start a conversation","Gespräch starten")} <ArrowUpRight size={18} className="transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5"/>
+                </button>
+              ):(
+                <a href={mailHref()} data-cur="MAIL" className="group flex items-center gap-3 rounded-full bg-black px-8 py-5 text-white transition-transform"
+                  style={{fontFamily:BG,fontWeight:800,fontSize:"1.1rem",textDecoration:"none"}}>
+                  {t("Start a conversation","Gespräch starten")} <ArrowUpRight size={18} className="transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5"/>
+                </a>
+              )}
             </Mag>
             <Mag str={0.1}>
               <a href={cvHref()} onClick={()=>track("CV Download",{from:"footer"})} download={cvFileName()} className="flex items-center gap-3 rounded-full border border-black/25 px-7 py-5 text-black transition-colors hover:border-black"
@@ -248,10 +256,16 @@ export function Footer() {
       <div className="relative bg-black text-white">
         <div className="mx-auto flex max-w-screen-2xl flex-col items-start justify-between gap-4 px-6 py-6 sm:flex-row sm:items-center md:px-12">
           <span style={{fontFamily:MN,fontSize:"12.5px",color:"rgba(255,255,255,0.7)",letterSpacing:"0.1em"}}>{t(`© ${new Date().getFullYear()} ${PROFILE.name.toUpperCase()} · SELF-BUILT FROM RESUME`,`© ${new Date().getFullYear()} ${PROFILE.name.toUpperCase()} · AUS DEM LEBENSLAUF GEBAUT`)}</span>
-          <button onClick={()=>scrollToTarget(0)} data-cur="TOP" className="group flex items-center gap-3 rounded-full border border-white/25 px-5 py-2.5 transition-colors hover:border-white hover:bg-white hover:text-black"
-            style={{fontFamily:MN,fontSize:"12.5px",letterSpacing:"0.14em"}}>
-            {t("BACK TO TOP","NACH OBEN")} <span className="inline-block transition-transform group-hover:-translate-y-0.5">↑</span>
-          </button>
+          <div className="flex flex-wrap items-center gap-3">
+            <a href={`${import.meta.env.BASE_URL}studio`} onClick={()=>{try{sessionStorage.setItem("portfolio-last-scroll",String(Math.round(window.scrollY)));}catch{/* storage blocked */}}} className="rounded-full border border-white/25 px-5 py-2.5 text-white/85 transition-colors hover:border-white hover:bg-white hover:text-black"
+              style={{fontFamily:MN,fontSize:"12.5px",letterSpacing:"0.14em",textDecoration:"none"}}>
+              {t("ADMIN STUDIO","ADMIN STUDIO")}
+            </a>
+            <button onClick={()=>scrollToTarget(0)} data-cur="TOP" className="group flex items-center gap-3 rounded-full border border-white/25 px-5 py-2.5 transition-colors hover:border-white hover:bg-white hover:text-black"
+              style={{fontFamily:MN,fontSize:"12.5px",letterSpacing:"0.14em"}}>
+              {t("BACK TO TOP","NACH OBEN")} <span className="inline-block transition-transform group-hover:-translate-y-0.5">↑</span>
+            </button>
+          </div>
         </div>
       </div>
     </footer>

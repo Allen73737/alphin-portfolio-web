@@ -7,6 +7,7 @@ import { motion, AnimatePresence } from "motion/react";
 import { BG, MN, BODY, CONTENT_VERSION, getContent, changeOf } from "../lib";
 import { t } from "../i18n";
 import type { Portfolio, Diff } from "../portfolio/store";
+import { parseReady } from "../portfolio/parseClient";
 
 export type BuildRun = {
   id: string;
@@ -326,7 +327,7 @@ export function BuildBadge({ connected, source, onReplay, onOpenStudio }: { conn
             )}
             <div className="mt-5 flex gap-2">
               <button onClick={() => { setOpen(false); onReplay(); }} className="flex-1 bg-white px-3 py-2.5 text-black" style={{ fontFamily: MN, fontSize: "12px", letterSpacing: "0.14em" }}>{t("REPLAY BUILD", "BUILD ABSPIELEN")}</button>
-              {source === "live" && <button onClick={onOpenStudio} className="border border-white/25 px-3 py-2.5" style={{ fontFamily: MN, fontSize: "12px", letterSpacing: "0.14em" }}>STUDIO</button>}
+              {(source === "live" || connected || parseReady) && <button onClick={onOpenStudio} className="border border-white/25 px-3 py-2.5" style={{ fontFamily: MN, fontSize: "12px", letterSpacing: "0.14em" }}>STUDIO</button>}
             </div>
           </motion.div>
         )}

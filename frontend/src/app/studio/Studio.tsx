@@ -1,28 +1,44 @@
 /* ─── STUDIO ──────────────────────────────────────────────────────────
-   Admin area: answer contact requests and chat with visitors (Inbox),
-   and feed resumes, watch builds and manage versions (Resume).          */
+   Admin control room powered by Back4App (Parse Server):
+   Username/Password login (Admin Role), Inbox & Chat, Browser PDF/OCR
+   resume builder, and version history.                                  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
-import { api, subscribeBuilds, type BuildEvent, type Portfolio } from "../portfolio/store";
+import { isUserInAdminRole, Parse, PARSE_APP_ID, parseReady } from "../portfolio/parseClient";
+import {
+  BUNDLED,
+  getLiveState,
+  publishManualPortfolio,
+  publishResumeFile,
+  rebuildStoredResume,
+  restorePortfolioVersion,
+  type BuildEvent,
+  type Portfolio,
+} from "../portfolio/store";
 import { Inbox, useInbox } from "./Inbox";
+import defaultResumePdf from "@/imports/AlphinFrancis.pdf";
 
 const BG = "'Bricolage Grotesque', sans-serif", MN = "'DM Mono', monospace", BODY = "'Inter', system-ui, sans-serif";
-type Health = { version: number; claude: string; claudeReady: boolean; watching: string; accepts: string[]; liveClients: number; uptime: number };
-type Version = { version: number; builtAt: string; source: string; engine: string; summary: string[]; live: boolean };
 type Job = { id: string; source: string; stage: string; progress: number; logs: string[]; status: "running" | "done" | "skip" | "error"; error?: string };
 
 const label: React.CSSProperties = { fontFamily: MN, fontSize: "12px", letterSpacing: "0.2em", color: "rgba(255,255,255,0.6)" };
 const btn = "border border-white/25 px-4 py-2.5 transition-colors hover:bg-white hover:text-black disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-white";
 
 export default function Studio() {
-  const [token, setToken] = useState(() => sessionStorage.getItem("studio-token") || "");
-  const [auth, setAuth] = useState<{ admin: boolean; loginRequired?: boolean; hasPassword?: boolean; tokenRequired: boolean } | null>(null);
-  const [username, setUsername] = useState("admin");
+  const [checkingAuth, setCheckingAuth] = useState(true);
+  const [user, setUser] = useState<Parse.User | null>(null);
+  const [isAdmin, setIsAdmin] = useState(false);
+
+  const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
-  const [loginBusy, setLoginBusy] = useState(false);
-  const [health, setHealth] = useState<Health | null>(null);
-  const [offline, setOffline] = useState(false);
-  const [versions, setVersions] = useState<Version[]>([]);
+  const [authBusy, setAuthBusy] = useState(false);
+
+  const [currentVersion, setCurrentVersion] = useState(0);
+  const [resumeUrl, setResumeUrl] = useState("");
+  const [versions, setVersions] = useState<any[]>([]);
+  const [currentDoc, setCurrentDoc] = useState<Portfolio>(BUNDLED);
+
+  const [tab, setTab] = useState<"inbox" | "resume">("inbox");
   const [job, setJob] = useState<Job | null>(null);
   const [notice, setNotice] = useState<{ tone: "ok" | "err"; text: string } | null>(null);
   const [drag, setDrag] = useState(false);
@@ -31,21 +47,60 @@ export default function Studio() {
   const logRef = useRef<HTMLDivElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
-  const refresh = useCallback(async () => {
-    try {
-      const [h, a] = await Promise.all([api<Health>("/health"), api<{ admin: boolean; loginRequired?: boolean; hasPassword?: boolean; tokenRequired: boolean }>("/auth", { token })]);
-      setHealth(h); setAuth(a); setOffline(false);
-      if (a.admin) setVersions(await api<Version[]>("/versions", { token }));
-      else setVersions([]);
-    } catch {
-      setOffline(true);
-    }
-  }, [token]);
-  useEffect(() => { refresh(); }, [refresh]);
+  const flash = (tone: "ok" | "err", text: string) => {
+    setNotice({ tone, text });
+    setTimeout(() => setNotice(null), 5000);
+  };
 
-  useEffect(() => subscribeBuilds((ev: BuildEvent) => {
+  const refreshState = useCallback(async () => {
+    if (!parseReady) return;
+    try {
+      const { st, versions: vList, currentDoc: doc } = await getLiveState();
+      setCurrentVersion(Number(st?.get("currentVersion") || vList[0]?.get("version") || 0));
+      setResumeUrl(String(st?.get("resumeUrl") || ""));
+      setVersions(vList);
+      setCurrentDoc(doc);
+    } catch {
+      /* initial empty Back4App class before first publish is fine */
+    }
+  }, []);
+
+  const checkSession = useCallback(async () => {
+    if (!parseReady) {
+      setCheckingAuth(false);
+      return;
+    }
+    setCheckingAuth(true);
+    try {
+      const cur = Parse.User.current() || null;
+      setUser(cur);
+      if (cur && !Parse.AnonymousUtils.isLinked(cur)) {
+        const ok = await isUserInAdminRole(cur);
+        setIsAdmin(ok);
+        if (ok) await refreshState();
+      } else {
+        setIsAdmin(false);
+      }
+    } finally {
+      setCheckingAuth(false);
+    }
+  }, [refreshState]);
+
+  useEffect(() => { checkSession(); }, [checkSession]);
+
+  const inbox = useInbox(isAdmin);
+  useEffect(() => {
+    document.title = `${inbox.attention ? `(${inbox.attention}) ` : ""}Studio · Portfolio`;
+  }, [inbox.attention]);
+  useEffect(() => {
+    logRef.current?.scrollTo({ top: logRef.current.scrollHeight, behavior: "smooth" });
+  }, [job?.logs.length]);
+
+  const handleBuildEvent = (ev: BuildEvent) => {
     if (ev.type === "hello") return;
-    if (ev.type === "build:start") return setJob({ id: ev.jobId, source: ev.source, stage: "ingest", progress: 0.02, logs: [], status: "running" });
+    if (ev.type === "build:start") {
+      return setJob({ id: ev.jobId, source: ev.source, stage: "ingest", progress: 0.05, logs: [], status: "running" });
+    }
     setJob((j) => {
       if (!j || j.id !== ev.jobId) return j;
       if (ev.type === "build:stage") return { ...j, stage: ev.label, progress: ev.progress };
@@ -55,68 +110,73 @@ export default function Studio() {
       if (ev.type === "build:error") return { ...j, status: "error", error: ev.error };
       return j;
     });
-    if (ev.type === "build:done" || ev.type === "build:skip" || ev.type === "build:error") refresh();
-  }), [refresh]);
-  useEffect(() => { logRef.current?.scrollTo({ top: logRef.current.scrollHeight, behavior: "smooth" }); }, [job?.logs.length]);
-
-  const flash = (tone: "ok" | "err", text: string) => { setNotice({ tone, text }); setTimeout(() => setNotice(null), 5000); };
-  const call = async (fn: () => Promise<unknown>, ok?: string) => {
-    try { await fn(); if (ok) flash("ok", ok); } catch (e) { flash("err", (e as Error).message); }
+    if (ev.type === "build:done") refreshState();
   };
 
-  const upload = (file: File) => call(() => api("/resume", { method: "POST", body: file, token, headers: { "X-Filename": encodeURIComponent(file.name), "Content-Type": file.type || "application/octet-stream" } }), `${file.name} uploaded: building…`);
-  const openEditor = async () => {
-    const doc = await api<Portfolio>("/portfolio");
-    const { meta, ...content } = doc;
+  const signIn = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setAuthBusy(true);
+    try {
+      const loggedIn = await Parse.User.logIn(username.trim(), password);
+      const ok = await isUserInAdminRole(loggedIn);
+      if (!ok) {
+        await Parse.User.logOut();
+        setUser(null);
+        setIsAdmin(false);
+        flash("err", "This user is not in the Back4App 'Admin' Role.");
+      } else {
+        setUser(loggedIn);
+        setIsAdmin(true);
+        setPassword("");
+        await refreshState();
+        flash("ok", `signed in as ${loggedIn.getUsername()}`);
+      }
+    } catch (err) {
+      flash("err", (err as Error).message || "invalid credentials");
+    } finally {
+      setAuthBusy(false);
+    }
+  };
+
+  const signOut = async () => {
+    await Parse.User.logOut();
+    setUser(null);
+    setIsAdmin(false);
+    setVersions([]);
+    flash("ok", "signed out");
+  };
+
+  const upload = async (file: File) => {
+    flash("ok", `${file.name} selected: parsing in browser…`);
+    await publishResumeFile(file, handleBuildEvent);
+  };
+
+  const openEditor = () => {
+    const { meta, ...content } = currentDoc;
     void meta;
     setEditor(JSON.stringify(content, null, 2));
     setEditorOpen(true);
   };
-  const publishJson = () => {
-    try { JSON.parse(editor); } catch (e) { return flash("err", `invalid JSON: ${(e as Error).message}`); }
-    call(() => api("/portfolio", { method: "POST", body: editor, token, headers: { "Content-Type": "application/json" } }), "publishing…").then(() => setEditorOpen(false));
-  };
-  const saveToken = (v: string) => {
-    setToken(v);
-    if (v) sessionStorage.setItem("studio-token", v);
-    else sessionStorage.removeItem("studio-token");
-  };
-  const login = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setLoginBusy(true);
+
+  const publishJson = async () => {
+    let parsed: unknown;
     try {
-      const res = await api<{ token: string; user: string }>("/login", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username, password }),
-      });
-      saveToken(res.token);
-      setPassword("");
-      flash("ok", `signed in as ${res.user}`);
-    } catch (err) {
-      flash("err", (err as Error).message);
-    } finally {
-      setLoginBusy(false);
+      parsed = JSON.parse(editor);
+    } catch (e) {
+      return flash("err", `invalid JSON: ${(e as Error).message}`);
     }
+    await publishManualPortfolio(parsed, handleBuildEvent);
+    setEditorOpen(false);
   };
-  const logout = async () => {
-    try { await api("/logout", { method: "POST", token }); } catch { /* clear locally even if expired */ }
-    saveToken("");
-    setVersions([]);
-    flash("ok", "signed out");
-  };
-  const viewVersionJson = async (v: number) => {
-    const doc = await api<Portfolio>(`/versions/${v}`, { token });
+
+  const viewVersionJson = (doc: unknown) => {
     const blob = new Blob([JSON.stringify(doc, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     window.open(url, "_blank", "noopener,noreferrer");
     setTimeout(() => URL.revokeObjectURL(url), 10000);
   };
-  const canWrite = !!auth?.admin;
-  const [tab, setTab] = useState<"inbox" | "resume">("inbox");
-  const inbox = useInbox(token, canWrite);
-  useEffect(() => { document.title = `${inbox.attention ? `(${inbox.attention}) ` : ""}Studio · Portfolio`; }, [inbox.attention]);
-  const pdfBlocked = !!health && !health.claudeReady;
+
+  const isNonAdminUser = Boolean(user && !Parse.AnonymousUtils.isLinked(user) && !isAdmin);
 
   return (
     <div className="min-h-screen bg-[#070707] text-white" style={{ fontFamily: BODY }}>
@@ -129,53 +189,58 @@ export default function Studio() {
             <h1 className="mt-3" style={{ fontFamily: BG, fontWeight: 900, fontSize: "clamp(2.6rem,6vw,5rem)", letterSpacing: "-0.05em", lineHeight: 0.9 }}>Control<br />room.</h1>
           </div>
           <div className="flex flex-wrap gap-2">
-            <a href={import.meta.env.BASE_URL} className={btn} style={{ fontFamily: MN, fontSize: "12.5px", letterSpacing: "0.14em" }}>OPEN SITE ↗</a>
-            <a href={`${import.meta.env.BASE_URL}api/resume`} target="_blank" rel="noreferrer" className={btn} style={{ fontFamily: MN, fontSize: "12.5px", letterSpacing: "0.14em" }}>CURRENT RESUME</a>
-            {canWrite && auth?.loginRequired && (
-              <button onClick={logout} className={btn} style={{ fontFamily: MN, fontSize: "12.5px", letterSpacing: "0.14em" }}>SIGN OUT</button>
+            <a href={import.meta.env.BASE_URL} onClick={() => { try { sessionStorage.setItem("portfolio-restore-scroll", "1"); } catch { /* storage blocked */ } }} className={btn} style={{ fontFamily: MN, fontSize: "12.5px", letterSpacing: "0.14em" }}>OPEN SITE ↗</a>
+            <a href={resumeUrl || defaultResumePdf} target="_blank" rel="noreferrer" className={btn} style={{ fontFamily: MN, fontSize: "12.5px", letterSpacing: "0.14em" }}>CURRENT RESUME</a>
+            {isAdmin && (
+              <button onClick={signOut} className={btn} style={{ fontFamily: MN, fontSize: "12.5px", letterSpacing: "0.14em" }}>SIGN OUT</button>
             )}
           </div>
         </div>
 
-        {offline && (
-          <div className="mt-8 border border-amber-300/40 bg-amber-300/5 p-6" style={{ fontSize: "16px", lineHeight: 1.7 }}>
-            <strong>The backend is not running.</strong> Start it in a second terminal with <code style={{ fontFamily: MN }}>pnpm server</code>, then reload this page.
+        {!parseReady && (
+          <div className="mx-auto mt-14 max-w-xl border border-amber-300/40 bg-amber-300/5 p-8">
+            <div style={label}>BACK4APP SETUP NEEDED</div>
+            <h2 className="mt-3" style={{ fontFamily: BG, fontWeight: 800, fontSize: "2rem", letterSpacing: "-0.03em" }}>Connect Back4App</h2>
+            <p className="mt-3" style={{ fontSize: "15.5px", lineHeight: 1.7, color: "rgba(255,255,255,0.8)" }}>
+              Add <code style={{ fontFamily: MN }}>VITE_PARSE_APP_ID</code> and <code style={{ fontFamily: MN }}>VITE_PARSE_JS_KEY</code> in <code style={{ fontFamily: MN }}>frontend/.env</code> (or Vercel/Cloudflare environment variables) and rebuild.
+            </p>
           </div>
         )}
 
         {/* admin login gate */}
-        {auth && !canWrite && (
+        {parseReady && !checkingAuth && !isAdmin && (
           <div className="mx-auto mt-14 max-w-md border border-white/15 bg-black/60 p-8">
             <div style={label}>ADMIN AUTHENTICATION</div>
             <h2 className="mt-3" style={{ fontFamily: BG, fontWeight: 800, fontSize: "2rem", letterSpacing: "-0.03em" }}>Sign in to Studio</h2>
             <p className="mt-2" style={{ fontSize: "14.5px", color: "rgba(255,255,255,0.65)", lineHeight: 1.6 }}>
-              {auth.loginRequired
-                ? "Sign in to manage visitor chat requests, upload resumes, and publish portfolio updates."
-                : "Admin studio only opens on http://localhost unless ADMIN_PASS or ADMIN_TOKEN is set in backend/.env."}
+              Sign in with your Back4App <code style={{ fontFamily: MN }}>Admin</code> user credentials to manage visitor chats, upload resumes, and publish updates.
             </p>
-            {auth.loginRequired && (
-              <form onSubmit={login} className="mt-6 flex flex-col gap-4">
-                {auth.hasPassword && (
-                  <label className="flex flex-col gap-1.5">
-                    <span style={label}>USERNAME</span>
-                    <input type="text" autoComplete="username" required value={username} onChange={(e) => setUsername(e.target.value)}
-                      className="border border-white/20 bg-black px-3.5 py-2.5 outline-none focus:border-white/70" style={{ fontFamily: MN, fontSize: "14px" }} />
-                  </label>
-                )}
-                <label className="flex flex-col gap-1.5">
-                  <span style={label}>{auth.hasPassword ? "PASSWORD" : "ADMIN TOKEN"}</span>
-                  <input type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} placeholder={auth.hasPassword ? "••••••••" : "ADMIN_TOKEN"}
-                    className="border border-white/20 bg-black px-3.5 py-2.5 outline-none focus:border-white/70" style={{ fontFamily: MN, fontSize: "14px" }} />
-                </label>
-                <button type="submit" disabled={loginBusy} className="mt-2 bg-white px-5 py-3 text-black transition-opacity hover:opacity-90 disabled:opacity-40" style={{ fontFamily: MN, fontSize: "12.5px", letterSpacing: "0.18em", fontWeight: 600 }}>
-                  {loginBusy ? "SIGNING IN…" : "SIGN IN →"}
-                </button>
-              </form>
+
+            {isNonAdminUser && (
+              <div className="mt-4 border border-rose-400/40 bg-rose-400/10 p-3.5 text-sm text-rose-200">
+                Signed in as <strong>{user?.getUsername()}</strong>, which does not belong to the <code style={{ fontFamily: MN }}>Admin</code> role.
+              </div>
             )}
+
+            <form onSubmit={signIn} className="mt-6 flex flex-col gap-4">
+              <label className="flex flex-col gap-1.5">
+                <span style={label}>USERNAME</span>
+                <input type="text" autoComplete="username" required value={username} onChange={(e) => setUsername(e.target.value)} placeholder="admin"
+                  className="border border-white/20 bg-black px-3.5 py-2.5 outline-none focus:border-white/70" style={{ fontFamily: MN, fontSize: "14px" }} />
+              </label>
+              <label className="flex flex-col gap-1.5">
+                <span style={label}>PASSWORD</span>
+                <input type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••"
+                  className="border border-white/20 bg-black px-3.5 py-2.5 outline-none focus:border-white/70" style={{ fontFamily: MN, fontSize: "14px" }} />
+              </label>
+              <button type="submit" disabled={authBusy} className="mt-2 bg-white px-5 py-3 text-black transition-opacity hover:opacity-90 disabled:opacity-40" style={{ fontFamily: MN, fontSize: "12.5px", letterSpacing: "0.18em", fontWeight: 600 }}>
+                {authBusy ? "SIGNING IN…" : "SIGN IN →"}
+              </button>
+            </form>
           </div>
         )}
 
-        {canWrite && <>
+        {isAdmin && <>
         {/* tabs */}
         <div className="mt-8 flex gap-2">
           {(["inbox", "resume"] as const).map((k) => (
@@ -187,9 +252,14 @@ export default function Studio() {
         </div>
 
         {/* status tiles */}
-        {health && tab === "resume" && (
+        {tab === "resume" && (
           <div className="mt-8 grid grid-cols-2 border-l border-t border-white/10 md:grid-cols-4">
-            {[["LIVE VERSION", `v${health.version}`], ["ENGINE", health.claudeReady ? health.claude : "offline pdf + ocr"], ["WATCHED FOLDER", `${health.watching}/`], ["OPEN PAGES", String(health.liveClients)]].map(([k, v]) => (
+            {[
+              ["LIVE VERSION", currentVersion ? `v${currentVersion}` : "bundled"],
+              ["ENGINE", "browser pdf + ocr"],
+              ["BACKEND", `back4app (${PARSE_APP_ID.slice(0, 8)}…)`],
+              ["SAVED VERSIONS", String(versions.length)],
+            ].map(([k, v]) => (
               <div key={k} className="border-b border-r border-white/10 p-5">
                 <div style={label}>{k}</div>
                 <div className="mt-2 truncate" style={{ fontFamily: BG, fontWeight: 800, fontSize: "1.4rem" }}>{v}</div>
@@ -198,23 +268,22 @@ export default function Studio() {
           </div>
         )}
 
-        {tab === "inbox" && <Inbox inbox={inbox} token={token} onError={(text) => flash("err", text)} />}
+        {tab === "inbox" && <Inbox inbox={inbox} onError={(text) => flash("err", text)} />}
 
         {tab === "resume" && <>
-        {pdfBlocked && (
-          <div className="mt-8 border border-amber-300/40 bg-amber-300/5 p-5" style={{ fontSize: "16px", lineHeight: 1.7 }}>
-            <strong>Offline parser active (no AI key needed).</strong> PDF, TXT, Markdown and JSON files are all supported locally. Optionally set <code style={{ fontFamily: MN }}>ANTHROPIC_API_KEY=…</code> in <code style={{ fontFamily: MN }}>backend/.env</code> for AI extraction and German translation.
-          </div>
-        )}
+        <div className="mt-8 border border-emerald-300/30 bg-emerald-300/5 p-5" style={{ fontSize: "15.5px", lineHeight: 1.7 }}>
+          <strong>100% Serverless Mode (Back4App + Browser PDF/OCR).</strong> PDF, scanned/image PDF (OCR), TXT, Markdown, and JSON resumes are parsed directly in your browser and saved to Back4App.
+        </div>
+
         <div className="mt-8 grid gap-6 lg:grid-cols-[1fr_1.15fr]">
           {/* dropzone */}
           <div>
             <div className="mb-3" style={label}>01 · FEED A RESUME</div>
             <label
               onDragOver={(e) => { e.preventDefault(); setDrag(true); }} onDragLeave={() => setDrag(false)}
-              onDrop={(e) => { e.preventDefault(); setDrag(false); const f = e.dataTransfer.files[0]; if (f && canWrite) upload(f); }}
-              className={`relative flex min-h-[280px] flex-col items-center justify-center gap-4 border-2 border-dashed p-8 text-center transition-colors ${canWrite ? "cursor-pointer" : "cursor-not-allowed opacity-50"} ${drag ? "border-white bg-white/[0.06]" : "border-white/20 hover:border-white/45"}`}>
-              <input ref={fileRef} type="file" className="hidden" disabled={!canWrite} accept={(health?.accepts || [".pdf", ".txt", ".md", ".json"]).join(",")}
+              onDrop={(e) => { e.preventDefault(); setDrag(false); const f = e.dataTransfer.files[0]; if (f) upload(f); }}
+              className={`relative flex min-h-[280px] cursor-pointer flex-col items-center justify-center gap-4 border-2 border-dashed p-8 text-center transition-colors ${drag ? "border-white bg-white/[0.06]" : "border-white/20 hover:border-white/45"}`}>
+              <input ref={fileRef} type="file" className="hidden" accept=".pdf,.txt,.md,.markdown,.json"
                 onChange={(e) => { const f = e.target.files?.[0]; if (f) upload(f); e.target.value = ""; }} />
               <motion.svg width="64" height="64" viewBox="0 0 64 64" fill="none" animate={drag ? { y: -6, scale: 1.08 } : { y: 0, scale: 1 }}>
                 <rect x="14" y="6" width="36" height="48" stroke="white" strokeWidth="2" />
@@ -223,12 +292,12 @@ export default function Studio() {
               </motion.svg>
               <div style={{ fontFamily: BG, fontWeight: 800, fontSize: "1.5rem", letterSpacing: "-0.02em" }}>Drop your resume here</div>
               <div style={{ fontSize: "15.5px", color: "rgba(255,255,255,0.7)", maxWidth: "42ch", lineHeight: 1.6 }}>
-                PDF, TXT, Markdown or portfolio JSON. Every open page of the site watches it rebuild live. You can also save a file into <code style={{ fontFamily: MN }}>{health?.watching ?? "resume"}/</code>.
+                PDF (text or scanned), TXT, Markdown, or portfolio JSON. Saved and synced via Back4App.
               </div>
             </label>
             <div className="mt-3 flex flex-wrap gap-2">
-              <button className={btn} disabled={!canWrite} onClick={() => call(() => api("/rebuild", { method: "POST", token }), "rebuilding from the stored resume…")} style={{ fontFamily: MN, fontSize: "12.5px", letterSpacing: "0.14em" }}>REBUILD</button>
-              <button className={btn} disabled={!canWrite} onClick={() => call(openEditor)} style={{ fontFamily: MN, fontSize: "12.5px", letterSpacing: "0.14em" }}>EDIT JSON</button>
+              <button className={btn} disabled={!resumeUrl} onClick={() => rebuildStoredResume(handleBuildEvent).catch((e) => flash("err", (e as Error).message))} style={{ fontFamily: MN, fontSize: "12.5px", letterSpacing: "0.14em" }}>REBUILD</button>
+              <button className={btn} onClick={openEditor} style={{ fontFamily: MN, fontSize: "12.5px", letterSpacing: "0.14em" }}>EDIT JSON</button>
             </div>
           </div>
 
@@ -253,25 +322,37 @@ export default function Studio() {
         <div className="mt-12">
           <div className="mb-3" style={label}>03 · VERSIONS</div>
           <div className="border-t border-white/10">
-            {versions.map((v) => (
-              <div key={v.version} className="grid gap-3 border-b border-white/10 py-5 md:grid-cols-[110px_1fr_auto] md:items-start">
-                <div style={{ fontFamily: BG, fontWeight: 900, fontSize: "1.6rem" }}>v{v.version}</div>
-                <div>
-                  <div style={{ fontFamily: MN, fontSize: "13px", color: "rgba(255,255,255,0.7)", letterSpacing: "0.04em" }}>{new Date(v.builtAt).toLocaleString()} · {v.source} · {v.engine}</div>
-                  {v.summary.length > 0 && (
-                    <ul className="mt-2" style={{ fontFamily: MN, fontSize: "12.5px", lineHeight: 1.7 }}>
-                      {v.summary.slice(0, 8).map((s) => <li key={s} style={{ color: s.startsWith("+") ? "#9effc4" : s.startsWith("-") ? "#ff9e9e" : "#ffe39e" }}>{s}</li>)}
-                      {v.summary.length > 8 && <li style={{ color: "rgba(255,255,255,0.5)" }}>+{v.summary.length - 8} more</li>}
-                    </ul>
-                  )}
+            {versions.length === 0 && (
+              <div className="py-6 text-sm text-white/60">No published versions in Back4App yet. Currently serving the bundled default. Drop a resume above to publish v1!</div>
+            )}
+            {versions.map((v) => {
+              const ver = Number(v.get("version") || 0);
+              const builtAt = String(v.get("builtAt") || "");
+              const source = String(v.get("source") || "");
+              const engine = String(v.get("engine") || "");
+              const doc = v.get("doc");
+              const live = ver === currentVersion;
+              const summary: string[] = v.get("summary") || doc?.meta?.diff?.summary || [];
+              return (
+                <div key={v.id || ver} className="grid gap-3 border-b border-white/10 py-5 md:grid-cols-[110px_1fr_auto] md:items-start">
+                  <div style={{ fontFamily: BG, fontWeight: 900, fontSize: "1.6rem" }}>v{ver}</div>
+                  <div>
+                    <div style={{ fontFamily: MN, fontSize: "13px", color: "rgba(255,255,255,0.7)", letterSpacing: "0.04em" }}>{builtAt ? new Date(builtAt).toLocaleString() : ""} · {source} · {engine}</div>
+                    {summary.length > 0 && (
+                      <ul className="mt-2" style={{ fontFamily: MN, fontSize: "12.5px", lineHeight: 1.7 }}>
+                        {summary.slice(0, 8).map((s) => <li key={s} style={{ color: s.startsWith("+") ? "#9effc4" : s.startsWith("-") ? "#ff9e9e" : "#ffe39e" }}>{s}</li>)}
+                        {summary.length > 8 && <li style={{ color: "rgba(255,255,255,0.5)" }}>+{summary.length - 8} more</li>}
+                      </ul>
+                    )}
+                  </div>
+                  <div className="flex gap-2">
+                    <button className={btn} onClick={() => viewVersionJson(doc)} style={{ fontFamily: MN, fontSize: "12px", letterSpacing: "0.12em" }}>JSON</button>
+                    {live ? <span className="border border-emerald-300/50 px-4 py-2.5 text-emerald-200" style={{ fontFamily: MN, fontSize: "12px", letterSpacing: "0.12em" }}>LIVE</span>
+                      : <button className={btn} onClick={() => restorePortfolioVersion(ver, handleBuildEvent).then(() => flash("ok", `v${ver} restored`)).catch((e) => flash("err", (e as Error).message))} style={{ fontFamily: MN, fontSize: "12px", letterSpacing: "0.12em" }}>RESTORE</button>}
+                  </div>
                 </div>
-                <div className="flex gap-2">
-                  <button className={btn} onClick={() => call(() => viewVersionJson(v.version))} style={{ fontFamily: MN, fontSize: "12px", letterSpacing: "0.12em" }}>JSON</button>
-                  {v.live ? <span className="border border-emerald-300/50 px-4 py-2.5 text-emerald-200" style={{ fontFamily: MN, fontSize: "12px", letterSpacing: "0.12em" }}>LIVE</span>
-                    : <button className={btn} disabled={!canWrite} onClick={() => call(() => api(`/versions/${v.version}/restore`, { method: "POST", token }), `v${v.version} restored`)} style={{ fontFamily: MN, fontSize: "12px", letterSpacing: "0.12em" }}>RESTORE</button>}
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
         </>}

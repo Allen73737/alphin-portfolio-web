@@ -13,7 +13,7 @@ try {
 }
 
 export const CONFIG = {
-  port: Number(process.env.API_PORT || 8787),
+  port: Number(process.env.API_PORT || (process.env.PORT && process.env.PORT !== "8443" ? process.env.PORT : "") || 8787),
   host: process.env.API_HOST || "0.0.0.0",
   /* admin credentials for /studio (upload, rebuild, publish, and inbox chat) */
   adminUser: process.env.ADMIN_USER || "admin",
@@ -23,6 +23,8 @@ export const CONFIG = {
   sessionSecret: process.env.SESSION_SECRET || "",
   /* drop a resume (pdf, txt, md, json) here and the site rebuilds itself */
   watchDir: fromRoot(process.env.RESUME_DIR || "resume"),
+  /* optional PostgreSQL / Neon connection string (falls back to local disk if unset) */
+  databaseUrl: process.env.DATABASE_URL || "",
   /* versions, uploaded resumes and build state */
   dataDir: fromRoot(process.env.DATA_DIR || "data"),
   /* first-run content: the frontend's bundled portfolio, so both start identical */

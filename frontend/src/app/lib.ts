@@ -14,7 +14,7 @@ import alphinCVPage1 from "@/imports/AlphinFrancis-page-1.png";
 import alphinCVPage2 from "@/imports/AlphinFrancis-page-2.png";
 import { type V3, type Face, type Cam, m3T, m3Ry, m3Rx, m3Rz, m3Mul, m3P, v3Sub, v3Dot, v3Norm, addBox, addCyl, makeCam, proj, runCanvas } from "@/app/components/robot3d/engine";
 import { Preloader3D, RobotShowcase, RobotHeadCompanion } from "@/app/components/robot3d/robots";
-import { BUNDLED, type Portfolio, type Diff } from "./portfolio/store";
+import { BUNDLED, getLiveResumeUrl, type Portfolio, type Diff } from "./portfolio/store";
 
 
 
@@ -181,7 +181,7 @@ export function contactLinks(){
 /* the CV download: the resume the live site was built from, else the bundled PDF */
 let BACKEND=false;
 export const setBackendLive=(v:boolean)=>{BACKEND=v;};
-export const cvHref=()=>BACKEND&&CONTENT.meta?.hash?`${(import.meta.env.BASE_URL||"/").replace(/\/$/,"")}/api/resume`:alphinCV;
+export const cvHref=()=>getLiveResumeUrl()||alphinCV;
 export const cvFileName=()=>{
   const ext=BACKEND&&CONTENT.meta?.hash?(CONTENT.meta.source?.match(/\.\w+$/)?.[0]||".pdf"):".pdf";
   return `${PROFILE.name.replace(/\s+/g,"-")}-CV${ext}`;
