@@ -71,7 +71,7 @@ export function WorkPanel({project,i,mobile=false}:{project:typeof PROJECTS[0];i
           <span style={{fontFamily:BG,fontWeight:900,fontSize:"clamp(4rem,9vw,8rem)",color:"rgba(255,255,255,0.13)",lineHeight:0.7}}>{project.num}</span>
         </div>
         <div className="max-w-3xl">
-          <h3 style={{fontFamily:BG,fontWeight:900,fontSize:mobile?"clamp(2.3rem,10vw,4rem)":"clamp(3.2rem,6.3vw,7rem)",letterSpacing:"-0.052em",lineHeight:0.84}}>{project.title}</h3>
+          <h3 style={{fontFamily:BG,fontWeight:900,fontSize:mobile?"clamp(1.75rem,6.6vw,3.4rem)":"clamp(3.2rem,6.3vw,7rem)",letterSpacing:"-0.052em",lineHeight:0.84}}>{project.title}</h3>
           <p className="mt-5 md:mt-6" style={{fontFamily:BODY,fontSize:mobile?"15px":"16.5px",color:"rgba(255,255,255,0.72)",lineHeight:1.85,maxWidth:"58ch"}}>{project.desc}</p>
           <div className="mt-5 flex flex-wrap items-center gap-2 md:mt-6">
             {project.tags.map(tag=><span key={tag} className="border border-white/15 bg-black/20 px-3 py-1.5 transition-colors duration-300 group-hover:border-white/30" style={{fontFamily:MN,fontSize:"12.5px",color:"rgba(255,255,255,0.7)",letterSpacing:"0.08em"}}>{tag}</span>)}
@@ -103,7 +103,7 @@ export function CarouselSlot({progress,i,children}:{progress:MotionValue<number>
   const rotateY=useTransform(progress,[c-w,c,c+w],[14,0,-14]);
   const scale=useTransform(progress,[c-w,c,c+w],[0.92,1,0.92]);
   return (
-    <motion.div data-card className="h-[74svh] max-h-[680px] min-h-[520px] shrink-0 snap-center snap-always" style={{width:"var(--cw)",rotateY,scale,transformPerspective:1200}}>
+    <motion.div data-card className="h-[64svh] max-h-[620px] min-h-[430px] shrink-0 snap-center snap-always sm:h-[70svh] sm:min-h-[500px]" style={{width:"var(--cw)",rotateY,scale,transformPerspective:1200}}>
       {children}
     </motion.div>
   );
@@ -174,7 +174,7 @@ export function WorkCarousel() {
     }
   };
   return (
-    <section className="relative border-y py-20" style={{borderColor:BRD}}>
+    <section className="relative overflow-hidden border-y py-14 md:py-20" style={{borderColor:BRD}}>
       <CircuitBg opacity={0.02}/>
       <div className="relative mb-8 flex items-end justify-between gap-4 px-6 md:px-10">
         <div>
@@ -425,7 +425,7 @@ export function Statement() {
           <TypeBot text={t("ENGINEERING PHILOSOPHY","ENGINEERING-PHILOSOPHIE")} delay={0.2} speed={28} style={{fontFamily:MN,fontSize:"11.5px",color:"rgba(255,255,255,0.74)",letterSpacing:"0.35em"}}/>
           <div style={{width:20,height:1,background:"rgba(255,255,255,0.14)"}}/>
         </div>
-        <h2 style={{fontFamily:BG,fontWeight:900,letterSpacing:"-0.046em",lineHeight:0.86,fontSize:"clamp(3rem,8.5vw,9rem)"}}>
+        <h2 style={{fontFamily:BG,fontWeight:900,letterSpacing:"-0.046em",lineHeight:0.86,fontSize:"clamp(2.05rem,8.2vw,9rem)"}}>
           <WordReveal text={t("Automation only","Automation zählt")} delay={0} stagger={0.1}/><br className="hidden md:block"/>{" "}
           <WordReveal text={t("counts when it","nur, wenn sie")} delay={0.22} stagger={0.068}/><br className="hidden md:block"/>{" "}
           <WordReveal text={t("works every time,","jedes Mal funktioniert,")} delay={0.46} stagger={0.068} color="rgba(255,255,255,0.58)"/><br className="hidden md:block"/>{" "}
@@ -448,7 +448,7 @@ export function About() {
   const place=PROFILE.location.toUpperCase();
   const school=TIMELINE.find(e=>e.kind==="education")?.org.split("·")[0].trim().toUpperCase();
   return (
-    <section ref={ref} id="about" data-theme="light" style={{background:LIGHT_BG,position:"relative"}}>
+    <section ref={ref} id="about" data-theme="light" className="overflow-hidden" style={{background:LIGHT_BG,position:"relative"}}>
       <HexDotBg opacity={0.044} dark={false}/>
       <div className="absolute inset-0 pointer-events-none" style={{backgroundImage:"repeating-linear-gradient(45deg,rgba(0,0,0,0.016) 0px,rgba(0,0,0,0.016) 1px,transparent 1px,transparent 30px)"}}/>
       <HUDFrame label="02_ABOUT" dark={false}/>
@@ -469,10 +469,10 @@ export function About() {
             {s3&&<WordReveal text={s3} delay={0.46} stagger={0.06}/>}
           </p>
         </div>
-        <div className="grid grid-cols-2 md:grid-cols-4 border-t border-l mb-14 md:mb-24" style={{borderColor:"rgba(0,0,0,0.08)"}}>
+        <div className="grid grid-cols-2 md:grid-cols-4 border-t border-l mb-12 md:mb-24" style={{borderColor:"rgba(0,0,0,0.08)"}}>
           {STATS.map((s,i)=>(
-            <motion.div key={s.l} initial={{opacity:0,y:22}} whileInView={{opacity:1,y:0}} viewport={{once:false}} transition={{delay:i*0.07}} className="border-r border-b px-7 py-9" style={{borderColor:"rgba(0,0,0,0.08)"}}>
-              <div style={{fontFamily:BG,fontWeight:900,fontSize:"3.8rem",lineHeight:1,color:"#0a0a0a"}}><Counter to={s.to} suffix={s.suf}/></div>
+            <motion.div key={s.l} initial={{opacity:0,y:22}} whileInView={{opacity:1,y:0}} viewport={{once:false}} transition={{delay:i*0.07}} className="border-r border-b px-4 py-6 sm:px-6 sm:py-7 md:px-7 md:py-9" style={{borderColor:"rgba(0,0,0,0.08)"}}>
+              <div style={{fontFamily:BG,fontWeight:900,fontSize:"clamp(2.05rem,6.5vw,3.8rem)",lineHeight:1,color:"#0a0a0a"}}><Counter to={s.to} suffix={s.suf}/></div>
               <div style={{fontFamily:MN,fontSize:"12.5px",color:"rgba(0,0,0,0.62)",marginTop:"10px",letterSpacing:"0.12em",lineHeight:1.5}}>{s.l.toUpperCase()}</div>
             </motion.div>
           ))}
@@ -523,7 +523,7 @@ export function About() {
 
           {/* ── Right column — photo + spec panel ── */}
           <div className="flex flex-col gap-0">
-            <ScanReveal dark={false} className="overflow-hidden" style={{height:480,borderRadius:"2px 2px 0 0"}}>
+            <ScanReveal dark={false} className="h-[320px] overflow-hidden sm:h-[420px] md:h-[480px]" style={{borderRadius:"2px 2px 0 0"}}>
               <motion.div style={{y:imgY,height:"128%",position:"relative"}}>
               <ImageWithFallback src={alphinPhoto} alt={PROFILE.name} className="w-full h-full object-cover object-top" style={{filter:"contrast(1.08) brightness(0.92)"}}/>
             </motion.div>
@@ -544,7 +544,7 @@ export function About() {
 /* ─── TIMELINE ───────────────────────────────────────────────────── */
 export function Timeline() {
   return (
-    <section id="experience" className="px-5 md:px-14 py-20 md:py-32 border-t" style={{borderColor:BRD,position:"relative"}}>
+    <section id="experience" className="overflow-hidden px-5 md:px-14 py-16 md:py-32 border-t" style={{borderColor:BRD,position:"relative"}}>
       <CircuitBg opacity={0.032}/>
       <GearDecor size={190} teeth={16} speed={38} opacity={0.042} x="88%" y="8%" reverse/>
       <HUDFrame label="03_EXPERIENCE"/>
@@ -580,16 +580,16 @@ export function Timeline() {
 /* ─── SKILLS ─────────────────────────────────────────────────────── */
 export function Skills() {
   return (
-    <section id="skills" className="px-5 md:px-14 py-20 md:py-32 border-t" style={{borderColor:BRD,position:"relative"}}>
+    <section id="skills" className="overflow-hidden px-5 md:px-14 py-16 md:py-32 border-t" style={{borderColor:BRD,position:"relative"}}>
       <CircuitBg opacity={0.036}/><HexDotBg opacity={0.024}/>
       <HUDFrame label="04_SKILLS"/>
       <GearDecor size={240} teeth={20} speed={42} opacity={0.04} x="-4%" y="58%"/>
       <div className="relative">
-        <div className="flex justify-between items-baseline border-b pb-6 mb-12 md:pb-7 md:mb-20" style={{borderColor:BRD}}>
+        <div className="flex flex-wrap justify-between items-baseline gap-2 border-b pb-6 mb-10 md:pb-7 md:mb-20" style={{borderColor:BRD}}>
           <TypeBot text={t("04 / SKILLS & STACK","04 / SKILLS & TOOLS")} delay={0.1} speed={28} style={{fontFamily:MN,fontSize:"12.5px",color:"rgba(255,255,255,0.68)",letterSpacing:"0.26em"}}/>
           <TypeBot text={t("ENGINEERING DOMAINS","FACHBEREICHE")} delay={0.4} speed={25} style={{fontFamily:MN,fontSize:"12.5px",color:"rgba(255,255,255,0.70)",letterSpacing:"0.12em"}}/>
         </div>
-        <div className="grid md:grid-cols-[280px_1fr] gap-16 items-start">
+        <div className="grid md:grid-cols-[280px_1fr] gap-10 md:gap-16 items-start justify-items-center md:justify-items-stretch">
           <motion.div initial={{opacity:0,scale:0.9}} whileInView={{opacity:1,scale:1}} viewport={{once:false}} transition={{duration:1.0,ease:[0.22,1,0.36,1]}}>
             <SkillRadar/>
           </motion.div>
@@ -635,7 +635,7 @@ export function SystemsLab() {
         <div className="mb-16 grid gap-8 border-b pb-8 md:grid-cols-[1fr_1.2fr] md:items-end" style={{borderColor:BRD}}>
           <div>
             <TypeBot text={t("05 / AUTOMATION LOOP","05 / AUTOMATIONSKREISLAUF")} speed={28} style={{fontFamily:MN,fontSize:"12.5px",color:"rgba(255,255,255,0.7)",letterSpacing:"0.26em"}}/>
-            <h2 className="mt-6" style={{fontFamily:BG,fontWeight:900,fontSize:"clamp(3rem,7vw,7rem)",letterSpacing:"-0.05em",lineHeight:0.84}}>
+            <h2 className="mt-6" style={{fontFamily:BG,fontWeight:900,fontSize:"clamp(2.05rem,7vw,7rem)",letterSpacing:"-0.05em",lineHeight:0.84}}>
               {t("FROM SENSOR","VOM SENSOR")}<br/><span style={{color:"rgba(255,255,255,0.58)"}}>{t("TO SYSTEM.","ZUM SYSTEM.")}</span>
             </h2>
           </div>

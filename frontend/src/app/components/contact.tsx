@@ -98,7 +98,7 @@ export function Contact() {
   const y=useTransform(scrollYProgress,[0,1],[80,0]);
   const op=useTransform(scrollYProgress,[0,0.4],[0,1]);
   return (
-    <section ref={ref} id="contact" className="px-5 md:px-14 pt-24 pb-20 md:pt-36 md:pb-28 border-t" style={{borderColor:BRD,position:"relative"}}>
+    <section ref={ref} id="contact" className="overflow-hidden px-5 md:px-14 pt-16 pb-16 md:pt-36 md:pb-28 border-t" style={{borderColor:BRD,position:"relative"}}>
       <CircuitBg opacity={0.033}/><HexDotBg opacity={0.022}/>
       <HUDFrame label="06_CONTACT"/>
       <GearDecor size={280} teeth={22} speed={50} opacity={0.04} x="68%" y="-8%"/>
@@ -110,7 +110,7 @@ export function Contact() {
         <TypeBot text={t("06 / CONTACT","06 / KONTAKT")} delay={0.1} speed={28} style={{fontFamily:MN,fontSize:"11.5px",color:"rgba(255,255,255,0.64)",letterSpacing:"0.32em",display:"block",marginBottom:"3.5rem"}}/>
         <div className="grid md:grid-cols-[1fr_1.1fr] gap-16 md:gap-20 items-start">
           <motion.div style={{y,opacity:op}}>
-            <h2 style={{fontFamily:BG,fontWeight:900,letterSpacing:"-0.048em",lineHeight:0.86,fontSize:"clamp(2.5rem,7vw,7rem)",marginBottom:"2rem"}}>
+            <h2 style={{fontFamily:BG,fontWeight:900,letterSpacing:"-0.048em",lineHeight:0.86,fontSize:"clamp(2.05rem,7vw,7rem)",marginBottom:"2rem"}}>
               <WordReveal text={t("Let's build","Lassen Sie uns")} delay={0}/><br/>
               <WordReveal text={t("something","etwas bauen,")} delay={0.12}/><br/>
               <WordReveal text={t("that moves.","das sich bewegt.")} delay={0.24} color="rgba(255,255,255,0.58)"/>
@@ -175,27 +175,27 @@ export function Footer() {
               </span>
               <span style={{fontFamily:MN,fontSize:"13px",color:"rgba(0,0,0,0.7)",letterSpacing:"0.16em"}}>{PROFILE.availability.toUpperCase()}</span>
             </div>
-            <h2 style={{fontFamily:BG,fontWeight:900,fontSize:"clamp(2.8rem,7vw,7rem)",letterSpacing:"-0.05em",lineHeight:0.86}}>
+            <h2 style={{fontFamily:BG,fontWeight:900,fontSize:"clamp(2.05rem,7vw,7rem)",letterSpacing:"-0.05em",lineHeight:0.86}}>
               <WordReveal text={t("Have a robot","Ein Roboter, der")}/><br/><WordReveal text={t("that needs to move?","sich bewegen soll?")} delay={0.12} color="rgba(0,0,0,0.42)"/>
             </h2>
           </div>
           <div className="flex flex-wrap gap-3 lg:justify-end">
             <Mag str={0.14}>
               {parseReady?(
-                <button type="button" onClick={()=>setChatOpen(true)} data-cur="CHAT" className="group flex items-center gap-3 rounded-full bg-black px-8 py-5 text-white transition-transform"
-                  style={{fontFamily:BG,fontWeight:800,fontSize:"1.1rem"}}>
+                <button type="button" onClick={()=>setChatOpen(true)} data-cur="CHAT" className="group flex items-center gap-3 rounded-full bg-black px-6 py-3.5 text-white transition-transform md:px-8 md:py-5"
+                  style={{fontFamily:BG,fontWeight:800,fontSize:"clamp(0.95rem,1.2vw,1.1rem)"}}>
                   {t("Start a conversation","Gespräch starten")} <ArrowUpRight size={18} className="transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5"/>
                 </button>
               ):(
-                <a href={mailHref()} data-cur="MAIL" className="group flex items-center gap-3 rounded-full bg-black px-8 py-5 text-white transition-transform"
-                  style={{fontFamily:BG,fontWeight:800,fontSize:"1.1rem",textDecoration:"none"}}>
+                <a href={mailHref()} data-cur="MAIL" className="group flex items-center gap-3 rounded-full bg-black px-6 py-3.5 text-white transition-transform md:px-8 md:py-5"
+                  style={{fontFamily:BG,fontWeight:800,fontSize:"clamp(0.95rem,1.2vw,1.1rem)",textDecoration:"none"}}>
                   {t("Start a conversation","Gespräch starten")} <ArrowUpRight size={18} className="transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5"/>
                 </a>
               )}
             </Mag>
             <Mag str={0.1}>
-              <a href={cvHref()} onClick={()=>track("CV Download",{from:"footer"})} download={cvFileName()} className="flex items-center gap-3 rounded-full border border-black/25 px-7 py-5 text-black transition-colors hover:border-black"
-                style={{fontFamily:BG,fontWeight:700,fontSize:"1.1rem",textDecoration:"none"}}>
+              <a href={cvHref()} onClick={()=>track("CV Download",{from:"footer"})} download={cvFileName()} className="flex items-center gap-3 rounded-full border border-black/25 px-6 py-3.5 text-black transition-colors hover:border-black md:px-7 md:py-5"
+                style={{fontFamily:BG,fontWeight:700,fontSize:"clamp(0.95rem,1.2vw,1.1rem)",textDecoration:"none"}}>
                 {t("Download CV","Lebenslauf herunterladen")}
               </a>
             </Mag>
@@ -247,7 +247,7 @@ export function Footer() {
 
       {/* giant name rising into view */}
       <div className="relative select-none overflow-hidden" aria-hidden>
-        <motion.div className="px-4 md:px-10" style={{y:nameY,fontFamily:BG,fontWeight:900,fontSize:fitFont(Math.max(...nameLines().map(l=>l.length)),19,140,4,26),letterSpacing:"-0.055em",lineHeight:0.8,whiteSpace:"nowrap",color:"#0a0a0a"}}>
+        <motion.div className="px-4 md:px-10" style={{y:nameY,fontFamily:BG,fontWeight:900,fontSize:fitFont(Math.max(...nameLines().map(l=>l.length)),19,140,2.3,26),letterSpacing:"-0.055em",lineHeight:0.8,whiteSpace:"nowrap",color:"#0a0a0a"}}>
           <div>{nameLines()[0]}</div>{nameLines()[1]&&<div style={{textAlign:"right"}}>{nameLines()[1]}</div>}
         </motion.div>
       </div>

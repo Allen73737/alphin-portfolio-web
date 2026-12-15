@@ -339,7 +339,7 @@ export function RobotShowcase({lowPower=false}:{lowPower?:boolean}) {
         <div className="relative z-10 flex h-full flex-col justify-between px-6 pb-8 pt-24 md:px-14 md:pb-12 md:pt-28">
           <div>
             <div style={{fontFamily:MN,fontSize:"12.5px",color:"rgba(255,255,255,0.78)",letterSpacing:"0.24em"}}>{t("SYSTEM ANATOMY / MOBILE MANIPULATOR","SYSTEMANATOMIE / MOBILER MANIPULATOR")}</div>
-            <h2 className="mt-5" style={{fontFamily:BG,fontWeight:900,fontSize:"clamp(2.6rem,6.4vw,6.4rem)",letterSpacing:"-0.05em",lineHeight:0.86}}>
+            <h2 className="mt-5" style={{fontFamily:BG,fontWeight:900,fontSize:"clamp(1.95rem,6.4vw,6.4rem)",letterSpacing:"-0.05em",lineHeight:0.86}}>
               {t("EVERY PART,","JEDES TEIL")}<br/><span style={{color:"rgba(255,255,255,0.45)"}}>{t("ENGINEERED.","DURCHDACHT.")}</span>
             </h2>
           </div>

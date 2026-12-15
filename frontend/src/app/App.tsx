@@ -231,10 +231,10 @@ export default function App() {
   },[]);
   return (
     <MotionConfig reducedMotion={simple?"always":"user"}>
-    <div className={`bg-background text-foreground min-h-screen ${lowPower?"performance-lite":""} ${simple?"simple-mode":""}`}>
+    <div className={`bg-background text-foreground min-h-screen w-full overflow-x-clip ${lowPower?"performance-lite":""} ${simple?"simple-mode":""}`}>
       <style>{`
         *,*::before,*::after{cursor:none!important}
-        html{scroll-behavior:smooth;position:relative}
+        html{scroll-behavior:smooth;position:relative;overflow-x:clip;max-width:100%}
         html.lenis,html.lenis body{height:auto}
         .lenis.lenis-smooth{scroll-behavior:auto!important}
         .lenis.lenis-smooth [data-lenis-prevent]{overscroll-behavior:contain}

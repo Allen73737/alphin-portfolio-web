@@ -431,7 +431,7 @@ export function SkillRadar() {
   });
   const poly=pts.map(p=>`${p.x},${p.y}`).join(" ");
   return (
-    <svg ref={ref} width={SZ} height={SZ} viewBox={`0 0 ${SZ} ${SZ}`} className="shrink-0">
+    <svg ref={ref} viewBox={`-45 -10 ${SZ+90} ${SZ+20}`} className="mx-auto h-[230px] w-full max-w-[310px] shrink-0 sm:h-[260px] sm:max-w-[350px] md:mx-0">
       {levels.map(l=><circle key={l} cx={C} cy={C} r={R*l} fill="none" stroke="rgba(255,255,255,0.09)" strokeWidth="0.7" strokeDasharray={l===1?"4 6":""}/>)}
       {SKILLS_DOMAINS.map((_,i)=>{const a=((i/SKILLS_DOMAINS.length)*Math.PI*2)-Math.PI/2;return <line key={i} x1={C} y1={C} x2={C+Math.cos(a)*R} y2={C+Math.sin(a)*R} stroke="rgba(255,255,255,0.12)" strokeWidth="0.7"/>;}) }
       <motion.polygon points={poly} fill="rgba(255,255,255,0.07)" stroke="rgba(255,255,255,0.35)" strokeWidth="1.2" initial={{scale:0,opacity:0}} animate={inView?{scale:1,opacity:1}:{}} style={{transformOrigin:`${C}px ${C}px`}} transition={{duration:1.4,ease:[0.22,1,0.36,1]}}/>

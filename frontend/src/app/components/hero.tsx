@@ -575,10 +575,10 @@ export function Hero({ready,lowPower,onViewCV}:{ready:boolean;lowPower:boolean;o
 
       {/* Main content */}
       <motion.div style={{y:nameY,opacity:nameOp,zIndex:10}} className="relative mt-2 flex flex-1 items-center px-5 py-5 md:px-10 md:py-0">
-        <div style={{perspective:"1400px"}}>
+        <div className="w-full min-w-0" style={{perspective:"1400px"}}>
           <motion.div style={{rotateX:tiltX,rotateY:tiltY}}>
           <motion.div initial={{rotateX:8,opacity:0}} animate={{rotateX:0,opacity:ready?1:0}} transition={{delay:0.2,duration:1.2,ease:[0.22,1,0.36,1]}}>
-            <h1 ref={nameRef} aria-label={PROFILE.name} style={{fontFamily:"'Stalinist One', sans-serif",fontWeight:400,fontStyle:"normal",letterSpacing:"0",lineHeight:1.02,fontSize:fitFont(Math.max(...nameLines().map(l=>l.length)),9.5,66,2.1,10.5)}}>
+            <h1 ref={nameRef} aria-label={PROFILE.name} style={{fontFamily:"'Stalinist One', sans-serif",fontWeight:400,fontStyle:"normal",letterSpacing:"0",lineHeight:1.02,fontSize:fitFont(Math.max(...nameLines().map(l=>l.length)),9.5,58,1.35,10.5)}}>
               <RobotWrite key={`a${writeRun}`} text={nameLines()[0]} start={writeRun>0} delay={charAt(0)}/>
               {nameLines()[1]&&<RobotWrite key={`f${writeRun}`} text={nameLines()[1]} start={writeRun>0} delay={charAt(firstLen())} offset={firstLen()}/>}
             </h1>
@@ -587,17 +587,18 @@ export function Hero({ready,lowPower,onViewCV}:{ready:boolean;lowPower:boolean;o
 
           {ready&&(
             <motion.div initial={{opacity:0,y:18}} animate={{opacity:1,y:0}} transition={{delay:0.9,duration:0.85,ease:[0.22,1,0.36,1]}}
-              className="relative mt-8 inline-flex max-w-full items-center gap-4 border border-white/20 bg-white/[0.04] py-3 pl-4 pr-6 backdrop-blur-md md:mt-10 md:gap-5 md:py-4 md:pl-5 md:pr-8"
+              className="relative mt-7 flex w-full max-w-full items-center gap-3.5 border border-white/20 bg-white/[0.04] py-3 pl-4 pr-4 backdrop-blur-md sm:inline-flex sm:w-auto md:mt-10 md:gap-5 md:py-4 md:pl-5 md:pr-8"
               style={{borderLeft:"3px solid #fff"}}>
               <span className="relative flex h-2.5 w-2.5 shrink-0">
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-white opacity-40"/>
                 <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-white"/>
               </span>
-              <div className="min-w-0">
+              <div className="min-w-0 flex-1">
                 <div style={{fontFamily:MN,fontSize:"11.5px",color:"rgba(255,255,255,0.6)",letterSpacing:"0.22em"}}>{t("CURRENT FOCUS","AKTUELLER FOKUS")}</div>
-                <div style={{fontSize:"clamp(0.95rem,2.1vw,1.8rem)",height:"1.3em",overflow:"hidden",position:"relative",width:"min(76vw,620px)",marginTop:4}}>
+                <div className="relative mt-1 w-full overflow-hidden sm:w-[min(76vw,620px)]" style={{fontSize:"clamp(0.84rem,2.1vw,1.8rem)",height:"1.3em"}}>
                   <AnimatePresence mode="wait">
                     <motion.p key={roleIdx} initial={{y:"110%",opacity:0}} animate={{y:"0%",opacity:1}} exit={{y:"-110%",opacity:0}} transition={{duration:0.52,ease:[0.22,1,0.36,1]}}
+                      className="max-w-full overflow-hidden text-ellipsis"
                       style={{fontFamily:BG,fontWeight:700,fontSize:"1em",lineHeight:1.3,color:"#fff",letterSpacing:"-0.015em",position:"absolute",whiteSpace:"nowrap"}}>
                       {ROLES[roleIdx]}
                     </motion.p>
