@@ -11,7 +11,7 @@
 
 An immersive, high-performance 3D interactive portfolio website showcasing the engineering work, industrial robotics projects, research, and technical dossier of **Alphin Francis** — Robotics & Automation Engineer (M.Sc. TU Dortmund).
 
-[Live Demo](https://github.com/Allen73737/alphin-portfolio-web) · [Report Bug](https://github.com/Allen73737/alphin-portfolio-web/issues) · [Request Feature](https://github.com/Allen73737/alphin-portfolio-web/issues)
+[Live Demo](https://alphinfrancis.netlify.app) · [Report Bug](https://github.com/Allen73737/alphin-portfolio-web/issues) · [Request Feature](https://github.com/Allen73737/alphin-portfolio-web/issues)
 
 </div>
 
