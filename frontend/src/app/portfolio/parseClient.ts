@@ -91,6 +91,7 @@ export function subscribeParseQuery<T extends Parse.Object>(
           s.on("delete", fetchOnce);
           s.on("enter", fetchOnce);
           s.on("leave", fetchOnce);
+          s.on("error", () => alive && opts.onStatus?.(false));
           s.on("close", () => alive && opts.onStatus?.(false));
         })
         .catch(() => {
