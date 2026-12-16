@@ -219,7 +219,7 @@ export function RobotArm3D({variant="hero",lowPower:lowPowerProp=false}:{variant
     const ink=hero?"255,255,255":"0,0,0";
     const reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const coarse=window.matchMedia("(pointer: coarse)").matches;
-    const dpr=Math.min(window.devicePixelRatio||1,lowPower?1:1.5);
+    const dpr=Math.min(window.devicePixelRatio||1,2);
     let W=1,H=1;
     const resize=()=>{W=Math.max(1,el.offsetWidth);H=Math.max(1,el.offsetHeight);el.width=Math.round(W*dpr);el.height=Math.round(H*dpr);};
     resize();
@@ -302,9 +302,10 @@ export function RobotArm3D({variant="hero",lowPower:lowPowerProp=false}:{variant
       par.y+=((manual&&!writing?mouse.y/H-0.5:0)-par.y)*k;
       const sc=hero?Math.min(1,window.scrollY/H):0;
       const wide=W>=1024;
-      const F=Math.min(H*1.25,W*1.45)*(hero?(wide?1.02:0.9):1.08);
+      const phone=hero&&W<768;
+      const F=phone?Math.max(W*1.48,H*0.64):Math.min(H*1.25,W*1.45)*(hero?(wide?1.02:0.96):1.08);
       cam=makeCam([1.1,1.3,0],0.42+Math.sin(T*0.09)*0.12+par.x*0.35+sc*0.9,0.3+par.y*0.1+sc*0.12,hero?8.6:8.2,F,
-        hero?W*(wide?0.8:0.74):W*0.5,hero?H*(wide?0.56:0.62):H*0.56);
+        hero?(wide?W*0.8:phone?W*0.6:W*0.74):W*0.5,hero?(wide?H*0.56:phone?H*0.35:H*0.62):H*0.56);
 
       if(writing&&pp){
         // projection stance: shoulder and elbow hold a raised pose, the base pans and
@@ -451,8 +452,8 @@ export function RobotArm3D({variant="hero",lowPower:lowPowerProp=false}:{variant
         if(f.glow){
           fill="#fff";edge="#fff";
         } else if(hero){
-          const v=Math.min(170,Math.round((16+diff*68+fres*18)*f.tone));
-          fill=`rgb(${v},${v},${v})`;edge=`rgba(255,255,255,${0.22+diff*0.45})`;
+          const v=Math.min(185,Math.round((20+diff*74+fres*20)*f.tone));
+          fill=`rgb(${v},${v},${v})`;edge=`rgba(255,255,255,${0.28+diff*0.5})`;
         } else {
           const v=Math.round(252-((1-diff)*40+fres*10)*f.tone);
           fill=`rgb(${v},${v},${v})`;edge=`rgba(0,0,0,${0.3+(1-diff)*0.22})`;
@@ -556,29 +557,33 @@ export function Hero({ready,lowPower,onViewCV}:{ready:boolean;lowPower:boolean;o
         <RobotArm3D variant="hero" lowPower={lowPower}/>
       </motion.div>}
       {/* Scan sweep */}
-      {!lowPower&&<ScanSweep/>}
+      {!SIMPLE&&<ScanSweep/>}
       {!SIMPLE&&<ProjectionOverlay/>}
       {/* HUD frame corners */}
       <HUDFrame label="CTRL_SYS_ACTIVE" sublabel="TU·DORTMUND·2026"/>
-      {/* Gradient masks */}
-      <div className="absolute inset-0 pointer-events-none" style={{background:"radial-gradient(ellipse 80% 70% at 60% 55%,transparent 25%,rgba(8,8,8,0.75) 100%)",zIndex:2}}/>
-      <div className="absolute inset-0 pointer-events-none" style={{background:"linear-gradient(to right,rgba(8,8,8,0.96) 0%,rgba(8,8,8,0.62) 42%,rgba(8,8,8,0.08) 68%,transparent 100%)",zIndex:2}}/>
-      <div className="absolute bottom-0 left-0 right-0 pointer-events-none" style={{height:"40%",background:"linear-gradient(to top,#080808,transparent)",zIndex:2}}/>
+      {/* Mobile ambient spotlight behind the 3D manipulator */}
+      <div className="pointer-events-none absolute inset-0 md:hidden" style={{background:"radial-gradient(circle 280px at 60% 34%,rgba(255,255,255,0.08),transparent 72%)",zIndex:1}}/>
+      {/* Gradient masks — open upper stage on mobile so the crisp robot arm shines */}
+      <div className="absolute inset-0 pointer-events-none" style={{background:"radial-gradient(ellipse 80% 70% at 60% 55%,transparent 30%,rgba(8,8,8,0.68) 100%)",zIndex:2}}/>
+      <div className="hidden md:block absolute inset-0 pointer-events-none" style={{background:"linear-gradient(to right,rgba(8,8,8,0.96) 0%,rgba(8,8,8,0.62) 42%,rgba(8,8,8,0.08) 68%,transparent 100%)",zIndex:2}}/>
+      <div className="md:hidden absolute inset-0 pointer-events-none" style={{background:"linear-gradient(to top,#080808 0%,rgba(8,8,8,0.86) 36%,rgba(8,8,8,0.22) 64%,transparent 100%)",zIndex:2}}/>
+      <div className="hidden md:block absolute bottom-0 left-0 right-0 pointer-events-none" style={{height:"40%",background:"linear-gradient(to top,#080808,transparent)",zIndex:2}}/>
       <div className="absolute inset-0 pointer-events-none opacity-[0.018]" style={{backgroundImage:NOISE,backgroundSize:"256px 256px",zIndex:3}}/>
       {/* CRT scanlines */}
       <div className="absolute inset-0 pointer-events-none" style={{backgroundImage:"repeating-linear-gradient(0deg,rgba(0,0,0,0.035) 0px,rgba(0,0,0,0.035) 1px,transparent 1px,transparent 3px)",backgroundSize:"100% 3px",zIndex:6}}/>
 
       {/* Top bar */}
-      <motion.div initial={{opacity:0}} animate={{opacity:ready?1:0}} transition={{delay:0.6,duration:0.8}} className="relative px-5 pt-24 md:px-14 md:pt-28" style={{zIndex:10}}>
-        <TypeBot text={t("ROBOTICS / AUTOMATION","ROBOTIK / AUTOMATION")} delay={0.8} speed={22} style={{fontFamily:MN,fontSize:"12.5px",color:"rgba(255,255,255,0.65)",letterSpacing:"0.22em"}}/>
+      <motion.div initial={{opacity:0}} animate={{opacity:ready?1:0}} transition={{delay:0.6,duration:0.8}} className="relative flex items-center justify-between gap-2 px-4 pt-20 sm:px-5 md:px-14 md:pt-28" style={{zIndex:10}}>
+        <TypeBot text={t("ROBOTICS / AUTOMATION","ROBOTIK / AUTOMATION")} delay={0.8} speed={22} style={{fontFamily:MN,fontSize:"clamp(11px,2.8vw,12.5px)",color:"rgba(255,255,255,0.72)",letterSpacing:"0.2em"}}/>
+        <span className="border border-white/15 bg-black/40 px-2.5 py-1 md:hidden" style={{fontFamily:MN,fontSize:"10px",color:"rgba(255,255,255,0.68)",letterSpacing:"0.16em"}}>6-DOF · LIVE</span>
       </motion.div>
 
       {/* Main content */}
-      <motion.div style={{y:nameY,opacity:nameOp,zIndex:10}} className="relative mt-2 flex flex-1 items-center px-5 py-5 md:px-10 md:py-0">
+      <motion.div style={{y:nameY,opacity:nameOp,zIndex:10}} className="relative mt-auto flex flex-1 flex-col justify-end px-4 pb-6 pt-32 sm:px-5 md:mt-2 md:flex-row md:items-center md:justify-start md:px-10 md:py-0">
         <div className="w-full min-w-0" style={{perspective:"1400px"}}>
           <motion.div style={{rotateX:tiltX,rotateY:tiltY}}>
           <motion.div initial={{rotateX:8,opacity:0}} animate={{rotateX:0,opacity:ready?1:0}} transition={{delay:0.2,duration:1.2,ease:[0.22,1,0.36,1]}}>
-            <h1 ref={nameRef} aria-label={PROFILE.name} style={{fontFamily:"'Stalinist One', sans-serif",fontWeight:400,fontStyle:"normal",letterSpacing:"0",lineHeight:1.02,fontSize:fitFont(Math.max(...nameLines().map(l=>l.length)),9.5,58,1.35,10.5)}}>
+            <h1 ref={nameRef} aria-label={PROFILE.name} className="hero-name-display" style={{fontFamily:"'Stalinist One', sans-serif",fontWeight:400,fontStyle:"normal",letterSpacing:"0",lineHeight:1.05,fontSize:fitFont(Math.max(...nameLines().map(l=>l.length)),10.6,72,2.2,10.5)}}>
               <RobotWrite key={`a${writeRun}`} text={nameLines()[0]} start={writeRun>0} delay={charAt(0)}/>
               {nameLines()[1]&&<RobotWrite key={`f${writeRun}`} text={nameLines()[1]} start={writeRun>0} delay={charAt(firstLen())} offset={firstLen()}/>}
             </h1>
@@ -587,15 +592,15 @@ export function Hero({ready,lowPower,onViewCV}:{ready:boolean;lowPower:boolean;o
 
           {ready&&(
             <motion.div initial={{opacity:0,y:18}} animate={{opacity:1,y:0}} transition={{delay:0.9,duration:0.85,ease:[0.22,1,0.36,1]}}
-              className="relative mt-7 flex w-full max-w-full items-center gap-3.5 border border-white/20 bg-white/[0.04] py-3 pl-4 pr-4 backdrop-blur-md sm:inline-flex sm:w-auto md:mt-10 md:gap-5 md:py-4 md:pl-5 md:pr-8"
+              className="relative mt-5 flex w-full max-w-full items-center gap-3.5 border border-white/25 bg-black/45 py-3.5 pl-4 pr-4 backdrop-blur-md sm:inline-flex sm:w-auto md:mt-10 md:gap-5 md:bg-white/[0.04] md:py-4 md:pl-5 md:pr-8"
               style={{borderLeft:"3px solid #fff"}}>
               <span className="relative flex h-2.5 w-2.5 shrink-0">
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-white opacity-40"/>
                 <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-white"/>
               </span>
               <div className="min-w-0 flex-1">
-                <div style={{fontFamily:MN,fontSize:"11.5px",color:"rgba(255,255,255,0.6)",letterSpacing:"0.22em"}}>{t("CURRENT FOCUS","AKTUELLER FOKUS")}</div>
-                <div className="relative mt-1 w-full overflow-hidden sm:w-[min(76vw,620px)]" style={{fontSize:"clamp(0.84rem,2.1vw,1.8rem)",height:"1.3em"}}>
+                <div style={{fontFamily:MN,fontSize:"11.5px",color:"rgba(255,255,255,0.68)",letterSpacing:"0.22em"}}>{t("CURRENT FOCUS","AKTUELLER FOKUS")}</div>
+                <div className="relative mt-1 w-full overflow-hidden sm:w-[min(76vw,620px)]" style={{fontSize:"clamp(0.95rem,2.4vw,1.8rem)",height:"1.3em"}}>
                   <AnimatePresence mode="wait">
                     <motion.p key={roleIdx} initial={{y:"110%",opacity:0}} animate={{y:"0%",opacity:1}} exit={{y:"-110%",opacity:0}} transition={{duration:0.52,ease:[0.22,1,0.36,1]}}
                       className="max-w-full overflow-hidden text-ellipsis"
@@ -609,16 +614,16 @@ export function Hero({ready,lowPower,onViewCV}:{ready:boolean;lowPower:boolean;o
           )}
 
           {ready&&(
-            <motion.div initial={{opacity:0,y:14}} animate={{opacity:1,y:0}} transition={{delay:1.15,duration:0.75,ease:[0.22,1,0.36,1]}} className="mt-8 flex flex-wrap gap-2.5">
+            <motion.div initial={{opacity:0,y:14}} animate={{opacity:1,y:0}} transition={{delay:1.15,duration:0.75,ease:[0.22,1,0.36,1]}} className="mt-5 grid grid-cols-2 gap-2.5 sm:flex sm:flex-wrap md:mt-8">
               <Mag str={0.12}>
-                <a href="#work" data-cur="VIEW" className="group flex items-center gap-3 bg-white px-5 py-3 text-black transition-colors hover:bg-white/90 md:px-6"
-                  style={{fontFamily:BG,fontWeight:800,fontSize:"0.82rem",textDecoration:"none"}}>
-                  {t("View selected work","Ausgewählte Projekte")} <ArrowUpRight size={13} className="transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5"/>
+                <a href="#work" data-cur="VIEW" className="group flex w-full items-center justify-center gap-2.5 bg-white px-4 py-3.5 text-black transition-colors hover:bg-white/90 sm:w-auto sm:justify-start md:px-6 md:py-3"
+                  style={{fontFamily:BG,fontWeight:800,fontSize:"clamp(0.84rem,2.4vw,0.92rem)",textDecoration:"none"}}>
+                  {t("View selected work","Ausgewählte Projekte")} <ArrowUpRight size={14} className="shrink-0 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5"/>
                 </a>
               </Mag>
               <Mag str={0.1}>
-                <button onClick={onViewCV} data-cur="CV" className="group flex items-center gap-3 border border-white/20 bg-black/20 px-5 py-3 text-white backdrop-blur-sm transition-colors hover:border-white/45 hover:bg-white/[0.06] md:px-6"
-                  style={{fontFamily:BG,fontWeight:750,fontSize:"0.82rem"}}>
+                <button onClick={onViewCV} data-cur="CV" className="group flex w-full items-center justify-center gap-2.5 border border-white/25 bg-black/40 px-4 py-3.5 text-white backdrop-blur-sm transition-colors hover:border-white/45 hover:bg-white/[0.06] sm:w-auto sm:justify-start md:px-6 md:py-3"
+                  style={{fontFamily:BG,fontWeight:750,fontSize:"clamp(0.84rem,2.4vw,0.92rem)"}}>
                   {t("View CV","Lebenslauf")}
                   <svg width="13" height="13" viewBox="0 0 13 13" fill="none" aria-hidden="true">
                     <path d="M1.5 6.5s1.8-3 5-3 5 3 5 3-1.8 3-5 3-5-3-5-3Z M6.5 5.2a1.3 1.3 0 1 0 0 2.6 1.3 1.3 0 0 0 0-2.6Z" stroke="currentColor" strokeWidth="1"/>
@@ -632,14 +637,15 @@ export function Hero({ready,lowPower,onViewCV}:{ready:boolean;lowPower:boolean;o
 
       {/* Bottom bar */}
       <motion.div initial={{opacity:0,y:22}} animate={{opacity:ready?1:0,y:ready?0:22}} transition={{delay:1.05,duration:0.9,ease:[0.22,1,0.36,1]}}
-        className="flex justify-between items-end px-5 pb-6 pt-4 md:px-14 md:pb-10" style={{borderTop:`1px solid ${BRD}`,position:"relative",zIndex:10}}>
+        className="flex justify-between items-center px-4 pb-5 pt-3.5 sm:px-5 md:items-end md:px-14 md:pb-10 md:pt-4" style={{borderTop:`1px solid ${BRD}`,position:"relative",zIndex:10}}>
         <div className="flex items-center gap-2.5">
           <span className="relative flex h-2 w-2">
             <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-white opacity-30"/>
             <span className="relative inline-flex rounded-full h-2 w-2 bg-white"/>
           </span>
-          <TypeBot text={PROFILE.status.toUpperCase()} delay={1.4} speed={30} style={{fontFamily:MN,fontSize:"clamp(11.5px,2.8vw,13px)",color:"rgba(255,255,255,0.72)",letterSpacing:"0.1em"}}/>
+          <TypeBot text={PROFILE.status.toUpperCase()} delay={1.4} speed={30} style={{fontFamily:MN,fontSize:"clamp(11px,2.8vw,13px)",color:"rgba(255,255,255,0.74)",letterSpacing:"0.08em"}}/>
         </div>
+        <span className="sm:hidden flex items-center gap-1.5" style={{fontFamily:MN,fontSize:"10.5px",color:"rgba(255,255,255,0.58)",letterSpacing:"0.14em"}}>SCROLL ↓</span>
         <span className="hidden sm:block" style={{fontFamily:MN,fontSize:"11.5px",color:"rgba(255,255,255,0.71)",letterSpacing:"0.16em"}}>{t("SCROLL TO EXPLORE · 01","SCROLLEN ZUM ENTDECKEN · 01")}</span>
       </motion.div>
 

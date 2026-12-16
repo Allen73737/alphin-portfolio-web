@@ -272,6 +272,7 @@ export default function App() {
         .performance-lite .robot-cursor{filter:none!important}
         @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important}}
         @media (max-width:767px){
+          .hero-name-display{letter-spacing:-0.04em!important}
           .mobile-safe-type{overflow-wrap:anywhere}
           section{scroll-margin-top:78px}
           a,button{touch-action:manipulation}

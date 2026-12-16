@@ -61,21 +61,21 @@ export function WorkPanel({project,i,mobile=false}:{project:typeof PROJECTS[0];i
         <span key={pos} className={`pointer-events-none absolute z-[2] h-7 w-7 scale-150 border-white/70 opacity-0 transition-all duration-500 group-hover:scale-100 group-hover:opacity-100 ${pos} ${b}`}/>
       ))}
       {!mobile&&<WorkMiniCanvas type={i%5}/>}
-      <div className="absolute inset-0 z-[3] flex flex-col justify-between p-6 pt-14 md:p-12 md:pt-16" style={{transform:mobile?undefined:"translateZ(30px)"}}>
-        <div className="flex items-start justify-between gap-6">
+      <div className="absolute inset-0 z-[3] flex flex-col justify-between p-5 pt-10 md:p-12 md:pt-16" style={{transform:mobile?undefined:"translateZ(30px)"}}>
+        <div className="flex items-start justify-between gap-4">
           <div>
-            <div className="mb-3"><ChangeTag section="projects" id={project.id}/></div>
-            <div style={{fontFamily:MN,fontSize:"12.5px",color:"rgba(255,255,255,0.68)",letterSpacing:"0.14em"}}>{project.type.toUpperCase()}</div>
-            <div className="mt-2" style={{fontFamily:MN,fontSize:"12.5px",color:"rgba(255,255,255,0.68)",letterSpacing:"0.1em"}}>{project.spec}</div>
+            <div className="mb-2 md:mb-3"><ChangeTag section="projects" id={project.id}/></div>
+            <div style={{fontFamily:MN,fontSize:mobile?"11px":"12.5px",color:"rgba(255,255,255,0.72)",letterSpacing:"0.14em"}}>{project.type.toUpperCase()}</div>
+            <div className="mt-1.5 md:mt-2" style={{fontFamily:MN,fontSize:mobile?"11px":"12.5px",color:"rgba(255,255,255,0.68)",letterSpacing:"0.1em"}}>{project.spec}</div>
           </div>
-          <span style={{fontFamily:BG,fontWeight:900,fontSize:"clamp(4rem,9vw,8rem)",color:"rgba(255,255,255,0.13)",lineHeight:0.7}}>{project.num}</span>
+          <span style={{fontFamily:BG,fontWeight:900,fontSize:"clamp(3.2rem,8.5vw,8rem)",color:"rgba(255,255,255,0.16)",lineHeight:0.7}}>{project.num}</span>
         </div>
         <div className="max-w-3xl">
-          <h3 style={{fontFamily:BG,fontWeight:900,fontSize:mobile?"clamp(1.75rem,6.6vw,3.4rem)":"clamp(3.2rem,6.3vw,7rem)",letterSpacing:"-0.052em",lineHeight:0.84}}>{project.title}</h3>
-          <p className="mt-5 md:mt-6" style={{fontFamily:BODY,fontSize:mobile?"15px":"16.5px",color:"rgba(255,255,255,0.72)",lineHeight:1.85,maxWidth:"58ch"}}>{project.desc}</p>
-          <div className="mt-5 flex flex-wrap items-center gap-2 md:mt-6">
-            {project.tags.map(tag=><span key={tag} className="border border-white/15 bg-black/20 px-3 py-1.5 transition-colors duration-300 group-hover:border-white/30" style={{fontFamily:MN,fontSize:"12.5px",color:"rgba(255,255,255,0.7)",letterSpacing:"0.08em"}}>{tag}</span>)}
-            <a href="#contact" className="ml-auto flex h-11 w-11 items-center justify-center rounded-full border border-white/30 transition-all duration-300 hover:rotate-45 hover:bg-white hover:text-black" aria-label={`Discuss ${project.title}`}><ArrowUpRight size={15}/></a>
+          <h3 style={{fontFamily:BG,fontWeight:900,fontSize:mobile?"clamp(1.65rem,6.4vw,2.8rem)":"clamp(3.2rem,6.3vw,7rem)",letterSpacing:"-0.052em",lineHeight:0.86}}>{project.title}</h3>
+          <p className="mt-3.5 line-clamp-4 md:mt-6 md:line-clamp-none" style={{fontFamily:BODY,fontSize:mobile?"14px":"16.5px",color:"rgba(255,255,255,0.76)",lineHeight:mobile?1.65:1.85,maxWidth:"58ch"}}>{project.desc}</p>
+          <div className="mt-4 flex flex-wrap items-center gap-1.5 md:mt-6 md:gap-2">
+            {project.tags.map(tag=><span key={tag} className="border border-white/15 bg-black/30 px-2.5 py-1 transition-colors duration-300 group-hover:border-white/30 md:px-3 md:py-1.5" style={{fontFamily:MN,fontSize:mobile?"11px":"12.5px",color:"rgba(255,255,255,0.75)",letterSpacing:"0.08em"}}>{tag}</span>)}
+            <a href="#contact" className="ml-auto flex h-10 w-10 items-center justify-center rounded-full border border-white/30 transition-all duration-300 hover:rotate-45 hover:bg-white hover:text-black md:h-11 md:w-11" aria-label={`Discuss ${project.title}`}><ArrowUpRight size={15}/></a>
           </div>
         </div>
       </div>
@@ -100,10 +100,10 @@ export function CoverflowSlot({progress,i,children}:{progress:MotionValue<number
 /* touch / tablet: native swipe + snap, with arrows, dots and mouse drag */
 export function CarouselSlot({progress,i,children}:{progress:MotionValue<number>;i:number;children:React.ReactNode}) {
   const c=i/(PROJECTS.length-1),w=1/(PROJECTS.length-1);
-  const rotateY=useTransform(progress,[c-w,c,c+w],[14,0,-14]);
-  const scale=useTransform(progress,[c-w,c,c+w],[0.92,1,0.92]);
+  const scale=useTransform(progress,[c-w,c,c+w],[0.96,1,0.96]);
+  const opacity=useTransform(progress,[c-w,c,c+w],[0.72,1,0.72]);
   return (
-    <motion.div data-card className="h-[64svh] max-h-[620px] min-h-[430px] shrink-0 snap-center snap-always sm:h-[70svh] sm:min-h-[500px]" style={{width:"var(--cw)",rotateY,scale,transformPerspective:1200}}>
+    <motion.div data-card className="h-[62svh] max-h-[560px] min-h-[410px] shrink-0 snap-start sm:h-[68svh] sm:min-h-[480px]" style={{width:"var(--cw)",scale,opacity}}>
       {children}
     </motion.div>
   );
@@ -120,7 +120,7 @@ export function WorkCarousel() {
   const go=(i:number)=>{
     const el=ref.current,card=cards()[Math.max(0,Math.min(PROJECTS.length-1,i))];
     if(!el||!card)return;
-    el.scrollTo({left:card.offsetLeft-(el.clientWidth-card.offsetWidth)/2,behavior:"smooth"});
+    el.scrollTo({left:Math.max(0,card.offsetLeft-20),behavior:"smooth"});
   };
   useEffect(()=>{
     const el=ref.current;if(!el)return;
@@ -129,21 +129,21 @@ export function WorkCarousel() {
       if(raf)return;
       raf=requestAnimationFrame(()=>{
         raf=0;
-        const mid=el.scrollLeft+el.clientWidth/2;
+        const left=el.scrollLeft+28;
         let best=0,bd=Infinity;
-        cards().forEach((c,i)=>{const d=Math.abs(c.offsetLeft+c.offsetWidth/2-mid);if(d<bd){bd=d;best=i;}});
+        cards().forEach((c,i)=>{const d=Math.abs(c.offsetLeft-left);if(d<bd){bd=d;best=i;}});
         setIdx(best);
       });
     };
     el.addEventListener("scroll",onScroll,{passive:true});
     return()=>{cancelAnimationFrame(raf);el.removeEventListener("scroll",onScroll);};
   },[]);
-  // teach the gesture once: nudge the track when it first appears
+  // teach the gesture once: subtle horizontal nudge when the carousel comes into view
   useEffect(()=>{
     const el=ref.current;
     if(!inView||!el||touched.current||window.matchMedia("(prefers-reduced-motion: reduce)").matches)return;
-    const a=setTimeout(()=>{if(!touched.current)el.scrollTo({left:70,behavior:"smooth"});},500);
-    const b=setTimeout(()=>{if(!touched.current)el.scrollTo({left:0,behavior:"smooth"});},1150);
+    const a=setTimeout(()=>{if(!touched.current)el.scrollTo({left:56,behavior:"smooth"});},450);
+    const b=setTimeout(()=>{if(!touched.current)el.scrollTo({left:0,behavior:"smooth"});},1050);
     return()=>{clearTimeout(a);clearTimeout(b);};
   },[inView]);
   // mouse drag for tablets with trackpads / narrow desktop windows
@@ -176,14 +176,14 @@ export function WorkCarousel() {
   return (
     <section className="relative overflow-hidden border-y py-14 md:py-20" style={{borderColor:BRD}}>
       <CircuitBg opacity={0.02}/>
-      <div className="relative mb-8 flex items-end justify-between gap-4 px-6 md:px-10">
+      <div className="relative mb-6 flex items-end justify-between gap-4 px-5 md:mb-8 md:px-10">
         <div>
           <TypeBot text={t("01 / SELECTED PROJECTS","01 / AUSGEWÄHLTE PROJEKTE")} speed={24} style={{fontFamily:MN,fontSize:"12.5px",color:"rgba(255,255,255,0.7)",letterSpacing:"0.24em"}}/>
-          <p className="mt-3 flex items-center gap-2" style={{fontFamily:MN,fontSize:"12.5px",color:"rgba(255,255,255,0.68)",letterSpacing:"0.1em"}}>
-            {t("SWIPE TO EXPLORE","WISCHEN ZUM ENTDECKEN")} <motion.span animate={{x:[0,6,0]}} transition={{duration:1.4,repeat:Infinity,ease:"easeInOut"}}>→</motion.span>
+          <p className="mt-2.5 flex items-center gap-2" style={{fontFamily:MN,fontSize:"11.5px",color:"rgba(255,255,255,0.72)",letterSpacing:"0.12em"}}>
+            {t("HORIZONTAL SWIPE · 01–05","HORIZONTAL WISCHEN · 01–05")} <motion.span animate={{x:[0,6,0]}} transition={{duration:1.4,repeat:Infinity,ease:"easeInOut"}}>→</motion.span>
           </p>
         </div>
-        <span style={{fontFamily:BG,fontWeight:900,fontSize:"2rem",letterSpacing:"-0.04em",lineHeight:1}}>
+        <span style={{fontFamily:BG,fontWeight:900,fontSize:"1.9rem",letterSpacing:"-0.04em",lineHeight:1}}>
           {String(idx+1).padStart(2,"0")}<span style={{color:"rgba(255,255,255,0.46)"}}>/{String(PROJECTS.length).padStart(2,"0")}</span>
         </span>
       </div>
@@ -192,15 +192,14 @@ export function WorkCarousel() {
         onKeyDown={e=>{if(e.key==="ArrowRight"){e.preventDefault();go(idx+1);}if(e.key==="ArrowLeft"){e.preventDefault();go(idx-1);}}}
         onTouchStart={()=>{touched.current=true;}}
         onClickCapture={e=>{if(suppressClick.current){e.preventDefault();e.stopPropagation();}}}
-        className="work-swipe relative flex snap-x snap-mandatory gap-4 overflow-x-auto overflow-y-hidden pb-6 pt-2 outline-none"
-        style={{["--cw" as string]:"min(84vw,640px)",scrollbarWidth:"none",WebkitOverflowScrolling:"touch",overscrollBehaviorX:"contain",touchAction:"pan-x pan-y"} as React.CSSProperties}>
-        <div aria-hidden className="shrink-0" style={{width:"calc((100% - var(--cw)) / 2 - 16px)"}}/>
+        className="work-swipe relative flex w-full snap-x snap-proximity gap-3.5 overflow-x-auto overflow-y-hidden px-5 pb-6 pt-2 outline-none scroll-pl-5"
+        style={{["--cw" as string]:"min(77vw,500px)",scrollbarWidth:"none",WebkitOverflowScrolling:"touch",overscrollBehaviorX:"contain",touchAction:"pan-x pan-y"} as React.CSSProperties}>
         {PROJECTS.map((project,i)=>(
           <CarouselSlot key={project.num} progress={scrollXProgress} i={i}>
             <WorkPanel project={project} i={i} mobile/>
           </CarouselSlot>
         ))}
-        <div aria-hidden className="shrink-0" style={{width:"calc((100% - var(--cw)) / 2 - 16px)"}}/>
+        <div aria-hidden className="w-2 shrink-0"/>
       </div>
       <div className="relative mt-4 flex items-center gap-4 px-6 md:px-10">
         <button aria-label="Previous project" onClick={()=>{touched.current=true;go(idx-1);}} disabled={idx===0}
@@ -440,6 +439,7 @@ export function Statement() {
 /* ─── ABOUT ──────────────────────────────────────────────────────── */
 export function About() {
   const ref=useRef<HTMLElement>(null);
+  const isDesktop=useMediaQuery("(min-width: 1024px)");
   const {scrollYProgress}=useScroll({target:ref,offset:["start end","end start"]});
   const imgY=useTransform(scrollYProgress,[0,1],[-80,80]);
   const numY=useTransform(scrollYProgress,[0,1],[60,-60]);
@@ -521,19 +521,26 @@ export function About() {
             </div>
           </div>
 
-          {/* ── Right column — photo + spec panel ── */}
-          <div className="flex flex-col gap-0">
-            <ScanReveal dark={false} className="h-[320px] overflow-hidden sm:h-[420px] md:h-[480px]" style={{borderRadius:"2px 2px 0 0"}}>
-              <motion.div style={{y:imgY,height:"128%",position:"relative"}}>
-              <ImageWithFallback src={alphinPhoto} alt={PROFILE.name} className="w-full h-full object-cover object-top" style={{filter:"contrast(1.08) brightness(0.92)"}}/>
-            </motion.div>
+          {/* ── Right column — minimized full portrait on mobile, architectural gallery plate on desktop ── */}
+          <div className="mx-auto flex w-[74%] max-w-[260px] flex-col sm:max-w-[300px] lg:mx-0 lg:w-full lg:max-w-none">
+            <div className="flex items-center justify-between border border-b-0 border-black/15 bg-[#e6e1d8] px-3 py-1.5 lg:hidden" style={{borderRadius:"2px 2px 0 0"}}>
+              <span style={{fontFamily:MN,fontSize:"10px",color:"rgba(0,0,0,0.62)",letterSpacing:"0.18em"}}>ID // AF-01</span>
+              <span style={{fontFamily:MN,fontSize:"10px",color:"rgba(0,0,0,0.48)",letterSpacing:"0.14em"}}>FULL FRAME</span>
+            </div>
+            <ScanReveal dark={false} className="aspect-[900/1067] overflow-hidden border border-black/15 bg-[#e6e1d8] lg:aspect-auto lg:h-[480px] lg:border-0" style={{borderRadius:"2px 2px 0 0"}}>
+              <motion.div className="relative h-full lg:h-[128%]" style={{y:isDesktop?imgY:0}}>
+                <ImageWithFallback src={alphinPhoto} alt={PROFILE.name} className="h-full w-full object-contain lg:object-cover lg:object-top" style={{filter:"contrast(1.06) brightness(0.95)"}}/>
+              </motion.div>
               <HUDFrame dark={false} sublabel="SUBJECT_001·2026"/>
-              <div className="absolute bottom-0 left-0 right-0 px-4 py-3 flex justify-between" style={{borderTop:"1px solid rgba(0,0,0,0.1)"}}>
+              <div className="hidden lg:flex absolute bottom-0 left-0 right-0 px-4 py-3 justify-between" style={{borderTop:"1px solid rgba(0,0,0,0.1)"}}>
                 <TypeBot text={[PROFILE.name.toUpperCase(),school].filter(Boolean).join(" · ")} delay={0.3} speed={30} style={{fontFamily:MN,fontSize:"11.5px",color:"rgba(0,0,0,0.69)",letterSpacing:"0.12em"}}/>
                 <span style={{fontFamily:MN,fontSize:"11.5px",color:"rgba(0,0,0,0.69)",letterSpacing:"0.12em"}}>{place}</span>
               </div>
             </ScanReveal>
-
+            <div className="flex flex-col gap-1 border border-t-0 border-black/15 bg-[#e6e1d8] px-3 py-2.5 lg:hidden">
+              <TypeBot text={[PROFILE.name.toUpperCase(),school].filter(Boolean).join(" · ")} delay={0.3} speed={30} style={{fontFamily:MN,fontSize:"10.5px",color:"rgba(0,0,0,0.75)",letterSpacing:"0.1em"}}/>
+              <span style={{fontFamily:MN,fontSize:"10px",color:"rgba(0,0,0,0.58)",letterSpacing:"0.12em"}}>{place}</span>
+            </div>
           </div>
         </div>
       </div>

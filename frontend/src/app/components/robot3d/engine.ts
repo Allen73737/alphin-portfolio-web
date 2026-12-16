@@ -107,7 +107,7 @@ export function drawFaces(ctx:CanvasRenderingContext2D,faces:Face[],cam:Cam,opts
 export function runCanvas(el:HTMLCanvasElement,frame:(ctx:CanvasRenderingContext2D,W:number,H:number,dt:number,T:number)=>void,opts:{lowPower?:boolean;alwaysOn?:boolean}={}) {
   const ctx=el.getContext("2d");if(!ctx)return()=>{};
   const reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const dpr=Math.min(window.devicePixelRatio||1,opts.lowPower?1:1.5);
+  const dpr=Math.min(window.devicePixelRatio||1,2);
   let W=1,H=1,T=0,raf=0,last=performance.now(),visible=true;
   const resize=()=>{W=Math.max(1,el.offsetWidth);H=Math.max(1,el.offsetHeight);el.width=Math.round(W*dpr);el.height=Math.round(H*dpr);};
   const draw=(dt:number)=>{ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);frame(ctx,W,H,dt,T);};
