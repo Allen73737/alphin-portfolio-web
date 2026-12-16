@@ -201,20 +201,20 @@ export function WorkCarousel() {
         ))}
         <div aria-hidden className="w-2 shrink-0"/>
       </div>
-      <div className="relative mt-4 flex items-center gap-4 px-6 md:px-10">
+      <div className="relative mt-2 flex items-center gap-3 px-5 md:mt-4 md:gap-4 md:px-10">
         <button aria-label="Previous project" onClick={()=>{touched.current=true;go(idx-1);}} disabled={idx===0}
-          className="flex h-11 w-11 shrink-0 items-center justify-center border border-white/20 text-white transition-all active:scale-90 disabled:opacity-25" style={{fontFamily:MN}}>←</button>
+          className="flex h-11 w-11 shrink-0 items-center justify-center border border-white/25 bg-white/[0.03] text-white transition-all active:scale-90 disabled:opacity-25" style={{fontFamily:MN}}>←</button>
         <div className="flex flex-1 items-center gap-1.5">
           {PROJECTS.map((p,i)=>(
             <button key={p.num} aria-label={`Go to project ${i+1}`} onClick={()=>{touched.current=true;go(i);}} className="flex h-11 flex-1 items-center">
-              <motion.span className="block h-[2px] w-full origin-left bg-white" animate={{opacity:i===idx?1:0.18,scaleY:i===idx?1.6:1}} transition={{duration:0.3}}/>
+              <motion.span className="block h-[2.5px] w-full origin-left bg-white" animate={{opacity:i===idx?1:0.2,scaleY:i===idx?1.5:1}} transition={{duration:0.3}}/>
             </button>
           ))}
         </div>
         <button aria-label="Next project" onClick={()=>{touched.current=true;go(idx+1);}} disabled={idx===PROJECTS.length-1}
-          className="flex h-11 w-11 shrink-0 items-center justify-center border border-white/20 text-white transition-all active:scale-90 disabled:opacity-25" style={{fontFamily:MN}}>→</button>
+          className="flex h-11 w-11 shrink-0 items-center justify-center border border-white/25 bg-white/[0.03] text-white transition-all active:scale-90 disabled:opacity-25" style={{fontFamily:MN}}>→</button>
       </div>
-      <div className="mx-6 mt-3 h-px overflow-hidden bg-white/10 md:mx-10"><motion.div className="h-full origin-left bg-white/60" style={{scaleX:bar}}/></div>
+      <div className="mx-5 mt-2 h-[2px] overflow-hidden bg-white/10 md:mx-10"><motion.div className="h-full origin-left bg-white/75" style={{scaleX:bar}}/></div>
     </section>
   );
 }
@@ -322,28 +322,28 @@ export function KinematicsLab() {
   const onUp=()=>setDragging(false);
 
   return (
-    <section id="lab" data-theme="light" className="relative overflow-hidden px-5 py-20 md:px-14 md:py-40" style={{background:LIGHT_BG,color:"#0a0a0a"}}>
+    <section id="lab" data-theme="light" className="relative overflow-hidden px-5 py-16 md:px-14 md:py-40" style={{background:LIGHT_BG,color:"#0a0a0a"}}>
       <HexDotBg opacity={0.036} dark={false}/>
       <HUDFrame label="02_KINEMATICS_LAB" sublabel="FORWARD_KINEMATICS · 3DOF" dark={false}/>
       <div className="relative mx-auto max-w-screen-2xl">
-        <div className="mb-16 grid gap-8 border-b pb-8 lg:grid-cols-[1fr_0.8fr] lg:items-end" style={{borderColor:"rgba(0,0,0,0.12)"}}>
+        <div className="mb-8 grid gap-5 border-b pb-6 md:mb-16 md:gap-8 md:pb-8 lg:grid-cols-[1fr_0.8fr] lg:items-end" style={{borderColor:"rgba(0,0,0,0.12)"}}>
           <div>
             <TypeBot text={t("INTERACTIVE / ROBOT LAB","INTERAKTIV / ROBOTERLABOR")} speed={26} style={{fontFamily:MN,fontSize:"11.5px",color:"rgba(0,0,0,0.62)",letterSpacing:"0.3em"}}/>
-            <h2 className="mt-7" style={{fontFamily:BG,fontWeight:900,fontSize:"clamp(3.4rem,7.5vw,7.5rem)",letterSpacing:"-0.055em",lineHeight:0.82}}>
+            <h2 className="mt-4 md:mt-7" style={{fontFamily:BG,fontWeight:900,fontSize:"clamp(2.2rem,7.5vw,7.5rem)",letterSpacing:"-0.055em",lineHeight:0.84}}>
               <WordReveal text={t("MOVE THE","BEWEGEN SIE DIE")} stagger={0.08}/><br/><WordReveal text={t("MACHINE.","MASCHINE.")} delay={0.16} color="rgba(0,0,0,0.42)"/>
             </h2>
           </div>
-          <p style={{fontFamily:BODY,fontSize:"17px",color:"rgba(0,0,0,0.74)",lineHeight:1.75,maxWidth:"55ch"}}>{t("Drag the gripper and an analytic inverse-kinematics solver computes every joint angle in real time, or set each joint directly with the sliders. It's a working engineering demo.","Ziehen Sie den Greifer: Ein analytischer Inverse-Kinematik-Solver berechnet jeden Gelenkwinkel in Echtzeit. Oder stellen Sie jedes Gelenk direkt mit den Schiebereglern ein – eine funktionierende Engineering-Demo.")}</p>
+          <p style={{fontFamily:BODY,fontSize:"clamp(15px,1.4vw,17px)",color:"rgba(0,0,0,0.74)",lineHeight:1.68,maxWidth:"55ch"}}>{t("Drag the gripper and an analytic inverse-kinematics solver computes every joint angle in real time, or set each joint directly with the sliders. It's a working engineering demo.","Ziehen Sie den Greifer: Ein analytischer Inverse-Kinematik-Solver berechnet jeden Gelenkwinkel in Echtzeit. Oder stellen Sie jedes Gelenk direkt mit den Schiebereglern ein – eine funktionierende Engineering-Demo.")}</p>
         </div>
 
         <ScanReveal dark={false}>
         <div className="grid overflow-hidden border border-black/15 bg-[#e8e4dc] lg:grid-cols-[1.35fr_0.65fr]">
-          <div className="relative min-h-[400px] border-b border-black/10 p-4 lg:border-b-0 lg:border-r lg:p-8">
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-              <span style={{fontFamily:MN,fontSize:"11.5px",color:"rgba(0,0,0,0.66)",letterSpacing:"0.18em"}}>{dragging?"IK SOLVER · TRACKING":auto?"FK SOLVER · AUTO DEMO":"FK SOLVER · XY PLANE"}</span>
-              <span style={{fontFamily:MN,fontSize:"11.5px",color:"rgba(0,0,0,0.72)",letterSpacing:"0.1em"}}>X {(ee.x-base.x).toFixed(1)} · Y {(base.y-ee.y).toFixed(1)}</span>
+          <div className="relative border-b border-black/10 p-3.5 sm:p-5 lg:min-h-[400px] lg:border-b-0 lg:border-r lg:p-8">
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2 md:mb-4">
+              <span style={{fontFamily:MN,fontSize:"11px",color:"rgba(0,0,0,0.66)",letterSpacing:"0.16em"}}>{dragging?"IK SOLVER · TRACKING":auto?"FK SOLVER · AUTO DEMO":"FK SOLVER · XY PLANE"}</span>
+              <span style={{fontFamily:MN,fontSize:"11px",color:"rgba(0,0,0,0.72)",letterSpacing:"0.1em"}}>X {(ee.x-base.x).toFixed(1)} · Y {(base.y-ee.y).toFixed(1)}</span>
             </div>
-            <svg ref={svgRef} viewBox="0 0 480 300" className="h-[300px] w-full select-none md:h-[350px]" fill="none" aria-label="Interactive three joint robot arm. Drag the gripper to move it."
+            <svg ref={svgRef} viewBox="0 0 480 300" className="h-[220px] w-full select-none sm:h-[290px] md:h-[350px]" fill="none" aria-label="Interactive three joint robot arm. Drag the gripper to move it."
               onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}>
               <defs><pattern id="kin-grid" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M24 0H0V24" stroke="rgba(0,0,0,0.07)" strokeWidth=".6"/></pattern></defs>
               <rect width="480" height="300" fill="url(#kin-grid)"/>
@@ -373,29 +373,29 @@ export function KinematicsLab() {
               <text x={ee.x+22} y={ee.y-14} fill="rgba(0,0,0,0.7)" fontSize="10" fontFamily="DM Mono">{dragging?"IK LOCK":"DRAG ME"}</text>
             </svg>
           </div>
-          <div className="flex flex-col justify-between bg-[#111] p-7 text-white md:p-10">
+          <div className="flex flex-col justify-between bg-[#111] p-5 text-white md:p-10">
             <div>
-              <div className="mb-8 flex items-center justify-between gap-3 border-b border-white/10 pb-4">
+              <div className="mb-5 flex items-center justify-between gap-3 border-b border-white/10 pb-3.5 md:mb-8 md:pb-4">
                 <span style={{fontFamily:MN,fontSize:"11.5px",color:"rgba(255,255,255,0.62)",letterSpacing:"0.18em"}}>{t("JOINT CONTROL","GELENKSTEUERUNG")}</span>
                 <div className="flex gap-2">
-                  <button onClick={()=>setAuto(a=>!a)} className="border px-3 py-2 transition-colors" style={{fontFamily:MN,fontSize:"11.5px",letterSpacing:"0.12em",color:auto?"#111":"rgba(255,255,255,0.72)",background:auto?"#fff":"transparent",borderColor:auto?"#fff":"rgba(255,255,255,0.2)"}}>{auto?"■ AUTO":"▶ AUTO"}</button>
-                  <button onClick={()=>{stopAuto();trail.current=[];setAngles([34,58,-42]);}} className="border border-white/20 px-3 py-2 transition-colors hover:border-white/50" style={{fontFamily:MN,fontSize:"11.5px",color:"rgba(255,255,255,0.72)",letterSpacing:"0.12em",background:"transparent"}}>RESET</button>
+                  <button onClick={()=>setAuto(a=>!a)} className="border px-3 py-1.5 transition-colors md:py-2" style={{fontFamily:MN,fontSize:"11.5px",letterSpacing:"0.12em",color:auto?"#111":"rgba(255,255,255,0.72)",background:auto?"#fff":"transparent",borderColor:auto?"#fff":"rgba(255,255,255,0.2)"}}>{auto?"■ AUTO":"▶ AUTO"}</button>
+                  <button onClick={()=>{stopAuto();trail.current=[];setAngles([34,58,-42]);}} className="border border-white/20 px-3 py-1.5 transition-colors hover:border-white/50 md:py-2" style={{fontFamily:MN,fontSize:"11.5px",color:"rgba(255,255,255,0.72)",letterSpacing:"0.12em",background:"transparent"}}>RESET</button>
                 </div>
               </div>
-              <div className="space-y-9">
+              <div className="space-y-5 md:space-y-9">
                 {angles.map((angle,i)=>(
                   <label key={i} className="block">
-                    <span className="mb-3 flex items-center justify-between">
-                      <span style={{fontFamily:MN,fontSize:"12.5px",color:"rgba(255,255,255,0.7)",letterSpacing:"0.16em"}}>J{i+1} / {[t("BASE","BASIS"),t("ELBOW","ELLBOGEN"),t("WRIST","HANDGELENK")][i]}</span>
-                      <span style={{fontFamily:BG,fontWeight:800,fontSize:"1.25rem",fontVariantNumeric:"tabular-nums"}}>{angle>0?"+":""}{Math.round(angle)}°</span>
+                    <span className="mb-2 flex items-center justify-between md:mb-3">
+                      <span style={{fontFamily:MN,fontSize:"12px",color:"rgba(255,255,255,0.7)",letterSpacing:"0.16em"}}>J{i+1} / {[t("BASE","BASIS"),t("ELBOW","ELLBOGEN"),t("WRIST","HANDGELENK")][i]}</span>
+                      <span style={{fontFamily:BG,fontWeight:800,fontSize:"1.15rem",fontVariantNumeric:"tabular-nums"}}>{angle>0?"+":""}{Math.round(angle)}°</span>
                     </span>
                     <input aria-label={`Joint ${i+1} angle`} type="range" min={LIM[i][0]} max={LIM[i][1]} step={1} value={Math.round(angle)} onChange={event=>update(i,Number(event.target.value))} className="kin-range w-full"/>
                   </label>
                 ))}
               </div>
             </div>
-            <div className="mt-12 grid grid-cols-2 border-l border-t border-white/10">
-              {[["X",ee.x-base.x],["Y",base.y-ee.y],["REACH",Math.hypot(ee.x-base.x,ee.y-base.y)],["DOF",3]].map(([label,value])=><div key={label as string} className="border-b border-r border-white/10 p-4"><div style={{fontFamily:MN,fontSize:"11.5px",color:"rgba(255,255,255,0.58)",letterSpacing:"0.14em"}}>{label}</div><div className="mt-2" style={{fontFamily:BG,fontWeight:850,fontSize:"1.35rem",fontVariantNumeric:"tabular-nums"}}>{typeof value==="number"&&label!=="DOF"?value.toFixed(1):value}</div></div>)}
+            <div className="mt-6 grid grid-cols-4 border-l border-t border-white/10 sm:grid-cols-2 md:mt-12">
+              {[["X",ee.x-base.x],["Y",base.y-ee.y],["REACH",Math.hypot(ee.x-base.x,ee.y-base.y)],["DOF",3]].map(([label,value])=><div key={label as string} className="border-b border-r border-white/10 p-2.5 sm:p-4"><div style={{fontFamily:MN,fontSize:"10.5px",color:"rgba(255,255,255,0.58)",letterSpacing:"0.12em"}}>{label}</div><div className="mt-1 sm:mt-2" style={{fontFamily:BG,fontWeight:850,fontSize:"clamp(1rem,3vw,1.35rem)",fontVariantNumeric:"tabular-nums"}}>{typeof value==="number"&&label!=="DOF"?value.toFixed(1):value}</div></div>)}
             </div>
           </div>
         </div>
@@ -556,26 +556,26 @@ export function Timeline() {
       <GearDecor size={190} teeth={16} speed={38} opacity={0.042} x="88%" y="8%" reverse/>
       <HUDFrame label="03_EXPERIENCE"/>
       <div className="relative max-w-screen-xl mx-auto">
-        <div className="flex justify-between items-baseline border-b pb-6 mb-12 md:pb-7 md:mb-20" style={{borderColor:BRD}}>
+        <div className="flex justify-between items-baseline border-b pb-5 mb-6 md:pb-7 md:mb-20" style={{borderColor:BRD}}>
             <TypeBot text={t("03 / EXPERIENCE","03 / ERFAHRUNG")} delay={0.1} speed={28} style={{fontFamily:MN,fontSize:"12.5px",color:"rgba(255,255,255,0.68)",letterSpacing:"0.26em"}}/>
         </div>
         {TIMELINE.map((item,i)=>(
-          <motion.div key={item.id} initial={{opacity:0,y:36}} whileInView={{opacity:1,y:0}} viewport={{once:false,margin:"-12%"}} transition={{delay:i*0.09,duration:0.82,ease:[0.22,1,0.36,1]}} className="grid md:grid-cols-[minmax(170px,210px)_1fr] border-b" style={{borderColor:BRD}}>
-            <div className="py-8 md:pr-10">
-              <div style={{fontFamily:BG,fontWeight:900,fontSize:"clamp(1.2rem,1.9vw,1.75rem)",lineHeight:1,color:"rgba(255,255,255,0.54)",letterSpacing:"-0.04em",whiteSpace:"nowrap"}}>{item.year}</div>
+          <motion.div key={item.id} initial={{opacity:0,y:26}} whileInView={{opacity:1,y:0}} viewport={{once:false,margin:"-12%"}} transition={{delay:i*0.07,duration:0.7,ease:[0.22,1,0.36,1]}} className="grid md:grid-cols-[minmax(170px,210px)_1fr] border-b" style={{borderColor:BRD}}>
+            <div className="pt-5 pb-1.5 md:py-8 md:pr-10">
+              <div style={{fontFamily:MN,fontWeight:600,fontSize:"clamp(0.85rem,1.6vw,1.1rem)",lineHeight:1,color:"rgba(255,255,255,0.58)",letterSpacing:"0.06em",whiteSpace:"nowrap"}}>{item.year}</div>
             </div>
-            <div className="relative pb-8 md:pt-8 md:pl-12 border-t md:border-t-0 md:border-l" style={{borderColor:BRD}}>
+            <div className="relative pb-6 pt-1 md:py-8 md:pl-12 md:border-l" style={{borderColor:BRD}}>
               <motion.span aria-hidden className="absolute -left-[5px] top-10 hidden h-[9px] w-[9px] rounded-full border border-white/60 bg-[#080808] md:block" initial={{scale:0}} whileInView={{scale:1}} viewport={{once:false}} transition={{delay:i*0.09+0.25,type:"spring",stiffness:300,damping:15}}/>
-              <div className="mb-4 overflow-hidden">
+              <div className="mb-3 overflow-hidden md:mb-4">
                 <motion.div initial={{y:"105%"}} whileInView={{y:"0%"}} viewport={{once:false,margin:"-15%"}} transition={{delay:i*0.08+0.14,duration:0.72,ease:[0.22,1,0.36,1]}}>
-                  <div className="flex items-baseline gap-4 flex-wrap">
-                    <TypeBot text={item.role} delay={i*0.1+0.2} speed={36} style={{fontFamily:BG,fontWeight:900,fontSize:"clamp(1.4rem,2.8vw,2.1rem)",letterSpacing:"-0.022em"}}/>
-                    <span style={{fontFamily:MN,fontSize:"12.5px",color:"rgba(255,255,255,0.66)",letterSpacing:"0.1em",border:"1px solid rgba(255,255,255,0.16)",padding:"4px 10px",borderRadius:99}}>{item.org}</span>
+                  <div className="flex items-baseline gap-2.5 flex-wrap md:gap-4">
+                    <TypeBot text={item.role} delay={i*0.1+0.2} speed={36} style={{fontFamily:BG,fontWeight:900,fontSize:"clamp(1.28rem,2.8vw,2.1rem)",letterSpacing:"-0.022em"}}/>
+                    <span style={{fontFamily:MN,fontSize:"11.5px",color:"rgba(255,255,255,0.7)",letterSpacing:"0.08em",border:"1px solid rgba(255,255,255,0.18)",padding:"3px 9px",borderRadius:99}}>{item.org}</span>
                     <ChangeTag section="timeline" id={item.id}/>
                   </div>
                 </motion.div>
               </div>
-              <motion.p initial={{opacity:0,clipPath:"inset(0 100% 0 0)"}} whileInView={{opacity:1,clipPath:"inset(0 0% 0 0)"}} viewport={{once:false}} transition={{delay:i*0.08+0.3,duration:1.0,ease:[0.22,1,0.36,1]}} style={{fontFamily:BODY,fontSize:"16.5px",color:"rgba(255,255,255,0.76)",lineHeight:1.75,maxWidth:"92ch"}}>{item.detail}</motion.p>
+              <motion.p initial={{opacity:0,clipPath:"inset(0 100% 0 0)"}} whileInView={{opacity:1,clipPath:"inset(0 0% 0 0)"}} viewport={{once:false}} transition={{delay:i*0.08+0.3,duration:1.0,ease:[0.22,1,0.36,1]}} style={{fontFamily:BODY,fontSize:"clamp(14.5px,1.5vw,16.5px)",color:"rgba(255,255,255,0.76)",lineHeight:1.68,maxWidth:"92ch"}}>{item.detail}</motion.p>
             </div>
           </motion.div>
         ))}
@@ -600,21 +600,30 @@ export function Skills() {
           <motion.div initial={{opacity:0,scale:0.9}} whileInView={{opacity:1,scale:1}} viewport={{once:false}} transition={{duration:1.0,ease:[0.22,1,0.36,1]}}>
             <SkillRadar/>
           </motion.div>
-          <div className="grid grid-cols-1 md:grid-cols-2 border-t border-l" style={{borderColor:BRD}}>
+          <div className="grid w-full grid-cols-1 border-t border-l md:grid-cols-2" style={{borderColor:BRD}}>
             {SKILLS_DOMAINS.map((row,ri)=>(
               <motion.div key={row.label} initial={{opacity:0,y:22}} whileInView={{opacity:1,y:0}} viewport={{once:false}} transition={{delay:ri*0.08,duration:0.78,ease:[0.22,1,0.36,1]}}
                 className="border-r border-b transition-colors duration-300" style={{borderColor:BRD}}
                 onMouseEnter={e=>{(e.currentTarget as HTMLElement).style.background="rgba(255,255,255,0.02)";}}
                 onMouseLeave={e=>{(e.currentTarget as HTMLElement).style.background="transparent";}}>
-                <div className="px-7 pt-7 pb-4 flex items-center gap-3" style={{borderBottom:`1px solid ${BRD}`}}>
-                  <svg width="10" height="10" viewBox="0 0 10 10" fill="none" style={{opacity:0.3}}><circle cx="5" cy="5" r="4" stroke="white" strokeWidth="0.8"/><circle cx="5" cy="5" r="2" stroke="white" strokeWidth="0.7"/></svg>
-                  <TypeBot text={row.label.toUpperCase()} delay={ri*0.08} speed={30} style={{fontFamily:MN,fontSize:"12px",color:"rgba(255,255,255,0.62)",letterSpacing:"0.28em"}}/>
-                  <span className="ml-auto"><ChangeTag section="skills" id={row.id}/></span>
+                <div className="px-4 pt-4 pb-3 md:px-7 md:pt-7 md:pb-4" style={{borderBottom:`1px solid ${BRD}`}}>
+                  <div className="flex items-center gap-2.5">
+                    <svg width="10" height="10" viewBox="0 0 10 10" fill="none" style={{opacity:0.3}}><circle cx="5" cy="5" r="4" stroke="white" strokeWidth="0.8"/><circle cx="5" cy="5" r="2" stroke="white" strokeWidth="0.7"/></svg>
+                    <TypeBot text={row.label.toUpperCase()} delay={ri*0.08} speed={30} style={{fontFamily:MN,fontSize:"11.5px",color:"rgba(255,255,255,0.7)",letterSpacing:"0.24em"}}/>
+                    <span className="ml-auto flex items-center gap-2">
+                      <ChangeTag section="skills" id={row.id}/>
+                      <span style={{fontFamily:MN,fontSize:"10.5px",color:"rgba(255,255,255,0.46)",letterSpacing:"0.12em"}}>{Math.round(row.score*100)}%</span>
+                    </span>
+                  </div>
+                  <div className="mt-2.5 h-[1.5px] w-full bg-white/[0.08] overflow-hidden">
+                    <motion.div className="h-full bg-white/45" initial={{width:"0%"}} whileInView={{width:`${Math.round(row.score*100)}%`}} viewport={{once:false}} transition={{delay:0.2+ri*0.08,duration:0.9,ease:[0.22,1,0.36,1]}}/>
+                  </div>
                 </div>
-                <div className="px-7 py-6 flex flex-wrap gap-2.5">
+                <div className="flex flex-wrap gap-2 px-4 py-4 md:gap-2.5 md:px-7 md:py-6">
                   {row.items.map((s,si)=>(
                     <motion.span key={s} initial={{opacity:0,scale:0.9}} whileInView={{opacity:1,scale:1}} viewport={{once:false}} transition={{delay:ri*0.06+si*0.04}}
-                      style={{fontFamily:BG,fontWeight:700,fontSize:"clamp(0.88rem,1.7vw,1.25rem)",letterSpacing:"-0.014em",border:`1px solid ${BRD}`,padding:"6px 14px",borderRadius:2,display:"inline-block"}}>{s}</motion.span>
+                      className="px-2.5 py-1 md:px-3.5 md:py-1.5"
+                      style={{fontFamily:BG,fontWeight:700,fontSize:"clamp(0.84rem,1.7vw,1.2rem)",letterSpacing:"-0.014em",border:`1px solid ${BRD}`,borderRadius:2,display:"inline-block"}}>{s}</motion.span>
                   ))}
                 </div>
               </motion.div>
@@ -639,20 +648,24 @@ export function SystemsLab() {
         transition={{duration:5,repeat:Infinity,repeatDelay:4,ease:"linear"}}
       />
       <div className="relative mx-auto max-w-screen-xl">
-        <div className="mb-16 grid gap-8 border-b pb-8 md:grid-cols-[1fr_1.2fr] md:items-end" style={{borderColor:BRD}}>
+        <div className="mb-8 grid gap-5 border-b pb-6 md:mb-16 md:gap-8 md:pb-8 md:grid-cols-[1fr_1.2fr] md:items-end" style={{borderColor:BRD}}>
           <div>
             <TypeBot text={t("05 / AUTOMATION LOOP","05 / AUTOMATIONSKREISLAUF")} speed={28} style={{fontFamily:MN,fontSize:"12.5px",color:"rgba(255,255,255,0.7)",letterSpacing:"0.26em"}}/>
-            <h2 className="mt-6" style={{fontFamily:BG,fontWeight:900,fontSize:"clamp(2.05rem,7vw,7rem)",letterSpacing:"-0.05em",lineHeight:0.84}}>
+            <h2 className="mt-4 md:mt-6" style={{fontFamily:BG,fontWeight:900,fontSize:"clamp(2.05rem,7vw,7rem)",letterSpacing:"-0.05em",lineHeight:0.84}}>
               {t("FROM SENSOR","VOM SENSOR")}<br/><span style={{color:"rgba(255,255,255,0.58)"}}>{t("TO SYSTEM.","ZUM SYSTEM.")}</span>
             </h2>
           </div>
           <motion.p initial={{opacity:0,y:20}} whileInView={{opacity:1,y:0}} viewport={{once:false}} transition={{duration:0.8}}
-            style={{fontFamily:BODY,fontSize:"17px",color:"rgba(255,255,255,0.78)",lineHeight:1.75,maxWidth:"58ch"}}>
+            style={{fontFamily:BODY,fontSize:"clamp(15px,1.4vw,17px)",color:"rgba(255,255,255,0.78)",lineHeight:1.68,maxWidth:"58ch"}}>
             {t("I work across the complete automation lifecycle. The interface below visualizes how I turn raw sensor data into simulated robot behavior, then a commissioned and documented workflow.","Ich arbeite über den gesamten Automatisierungszyklus. Die Übersicht unten zeigt, wie aus rohen Sensordaten simuliertes Roboterverhalten und daraus ein in Betrieb genommener, dokumentierter Workflow wird.")}
           </motion.p>
         </div>
 
-        <div className="grid border-l border-t lg:grid-cols-3" style={{borderColor:BRD}}>
+        <div className="mb-3 flex items-center justify-between lg:hidden" style={{fontFamily:MN,fontSize:"10.5px",color:"rgba(255,255,255,0.55)",letterSpacing:"0.16em"}}>
+          <span>{t("SWIPE STAGES →","PHASEN WISCHEN →")}</span>
+          <span>01 — 0{AUTOMATION_PHASES.length}</span>
+        </div>
+        <div className="work-swipe -mx-5 flex snap-x snap-proximity gap-3 overflow-x-auto px-5 pb-2 lg:mx-0 lg:grid lg:grid-cols-3 lg:gap-0 lg:overflow-visible lg:border-l lg:border-t lg:px-0 lg:pb-0" style={{borderColor:BRD,scrollbarWidth:"none"}}>
           {AUTOMATION_PHASES.map((project,i)=>(
             <motion.article
               key={project.id}
@@ -661,22 +674,22 @@ export function SystemsLab() {
               viewport={{once:false,margin:"-10%"}}
               transition={{delay:i*0.1,duration:0.8,ease:[0.22,1,0.36,1]}}
               whileHover={{backgroundColor:"rgba(255,255,255,0.035)"}}
-              className="group relative min-h-[360px] overflow-hidden border-b border-r p-7 md:p-9"
+              className="group relative min-h-[290px] w-[82vw] max-w-[340px] shrink-0 snap-start overflow-hidden border p-5 md:min-h-[360px] md:p-9 lg:w-auto lg:max-w-none lg:border-0 lg:border-b lg:border-r"
               style={{borderColor:BRD}}
             >
               <motion.div className="absolute left-0 top-0 h-px bg-white" initial={{width:"0%"}} whileInView={{width:"100%"}} viewport={{once:false}} transition={{delay:0.35+i*0.12,duration:1.2}}/>
-              <span style={{fontFamily:MN,fontSize:"12.5px",color:"rgba(255,255,255,0.74)",letterSpacing:"0.2em"}}>{project.id}</span>
-              <div className="my-10 h-20">
+              <span style={{fontFamily:MN,fontSize:"12px",color:"rgba(255,255,255,0.74)",letterSpacing:"0.2em"}}>{project.id}</span>
+              <div className="my-5 h-14 md:my-10 md:h-20">
                 <svg viewBox="0 0 260 80" className="h-full w-full overflow-visible" fill="none" aria-hidden="true">
                   <path d="M0 58 H42 L58 22 H91 L108 58 H145 L160 35 H201 L216 58 H260" stroke="rgba(255,255,255,0.12)" strokeWidth="1"/>
                   <motion.path d="M0 58 H42 L58 22 H91 L108 58 H145 L160 35 H201 L216 58 H260" stroke="rgba(255,255,255,0.48)" strokeWidth="1.2" strokeDasharray="24 236" animate={{strokeDashoffset:[260,0]}} transition={{duration:3.4,repeat:Infinity,ease:"linear",delay:i*0.45}}/>
                   {[42,58,91,108,145,160,201,216].map((x,n)=><circle key={x} cx={x} cy={[58,22,22,58,58,35,35,58][n]} r="2.3" fill={n%3===i?"rgba(255,255,255,0.72)":"rgba(255,255,255,0.24)"}/>)}
                 </svg>
               </div>
-              <h3 style={{fontFamily:BG,fontWeight:900,fontSize:"clamp(1.7rem,3vw,2.6rem)",letterSpacing:"-0.035em",lineHeight:0.95}}>{project.title}</h3>
-              <div className="mt-4" style={{fontFamily:MN,fontSize:"12.5px",color:"rgba(255,255,255,0.62)",letterSpacing:"0.1em",lineHeight:1.7}}>{project.meta}</div>
-              <p className="mt-7" style={{fontFamily:BODY,fontSize:"16px",color:"rgba(255,255,255,0.76)",lineHeight:1.7}}>{project.body}</p>
-              <ArrowUpRight size={18} className="absolute bottom-7 right-7 text-white/30 transition-all duration-300 group-hover:-translate-y-1 group-hover:translate-x-1 group-hover:text-white"/>
+              <h3 style={{fontFamily:BG,fontWeight:900,fontSize:"clamp(1.45rem,3vw,2.6rem)",letterSpacing:"-0.035em",lineHeight:0.95}}>{project.title}</h3>
+              <div className="mt-3 md:mt-4" style={{fontFamily:MN,fontSize:"12px",color:"rgba(255,255,255,0.62)",letterSpacing:"0.08em",lineHeight:1.6}}>{project.meta}</div>
+              <p className="mt-4 md:mt-7" style={{fontFamily:BODY,fontSize:"clamp(14.5px,1.4vw,16px)",color:"rgba(255,255,255,0.76)",lineHeight:1.65}}>{project.body}</p>
+              <ArrowUpRight size={16} className="absolute bottom-5 right-5 text-white/30 transition-all duration-300 group-hover:-translate-y-1 group-hover:translate-x-1 group-hover:text-white md:bottom-7 md:right-7"/>
             </motion.article>
           ))}
         </div>

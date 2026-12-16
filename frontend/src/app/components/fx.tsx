@@ -574,14 +574,14 @@ export function RobotBuddy() {
           transition={{type:"spring",stiffness:260,damping:22}}
           whileHover="hover" whileTap={{scale:0.9}}
           onClick={()=>scrollToTarget(0)}
-          className="group fixed bottom-4 right-4 z-[60] flex items-center md:bottom-7 md:right-7"
+          className="group fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-4 z-[60] flex items-center md:bottom-7 md:right-7"
           style={{background:"transparent",border:0,padding:0}}>
           <AnimatePresence>
             {talk&&(
               <motion.span key={sec} initial={{opacity:0,x:10}} animate={{opacity:1,x:0}} exit={{opacity:0,x:6}} transition={{duration:0.3}}
-                className="mr-3 hidden whitespace-nowrap border border-white/20 bg-[#080808]/90 px-3 py-2 backdrop-blur-md sm:block"
-                style={{fontFamily:MN,fontSize:"11.5px",letterSpacing:"0.18em",color:"rgba(255,255,255,0.8)"}}>
-                SCANNING // {sec}
+                className="mr-2.5 whitespace-nowrap border border-white/20 bg-[#080808]/90 px-2.5 py-1.5 backdrop-blur-md sm:mr-3 sm:px-3 sm:py-2"
+                style={{fontFamily:MN,fontSize:"10.5px",letterSpacing:"0.16em",color:"rgba(255,255,255,0.84)"}}>
+                {sec}
               </motion.span>
             )}
           </AnimatePresence>

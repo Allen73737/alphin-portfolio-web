@@ -257,13 +257,16 @@ export function RobotArm3D({variant="hero",lowPower:lowPowerProp=false}:{variant
     const mouse={x:0,y:0,t:-1e9,inside:false};
 
     const onMove=(e:PointerEvent)=>{
-      if(e.pointerType!=="mouse")return;
+      if(e.pointerType!=="mouse"&&e.type==="pointermove")return;
       const r=el.getBoundingClientRect();
       mouse.x=e.clientX-r.left;mouse.y=e.clientY-r.top;
       mouse.inside=mouse.x>=0&&mouse.y>=0&&mouse.x<=r.width&&mouse.y<=r.height;
-      mouse.t=performance.now();
+      if(mouse.inside)mouse.t=performance.now();
     };
-    if(hero&&!coarse)window.addEventListener("pointermove",onMove,{passive:true});
+    if(hero){
+      window.addEventListener("pointerdown",onMove,{passive:true});
+      if(!coarse)window.addEventListener("pointermove",onMove,{passive:true});
+    }
 
     let cam:Cam=makeCam([1.1,1.3,0],0.42,0.3,8.6,500,W/2,H/2);
     let manual=false,status="SCAN";
@@ -296,7 +299,7 @@ export function RobotArm3D({variant="hero",lowPower:lowPowerProp=false}:{variant
       const path=hero&&now<heroWrite.until&&heroWrite.t0>0;
       const pp=path?pathPoint((now-heroWrite.t0)/1000):null;
       const writing=!!pp;
-      manual=writing||(hero&&!coarse&&mouse.inside&&now-mouse.t<3200);
+      manual=writing||(hero&&mouse.inside&&now-mouse.t<(coarse?2200:3200));
       const k=1-Math.exp(-dt*3);
       par.x+=((manual&&!writing?mouse.x/W-0.5:0)-par.x)*k;
       par.y+=((manual&&!writing?mouse.y/H-0.5:0)-par.y)*k;
@@ -510,7 +513,7 @@ export function RobotArm3D({variant="hero",lowPower:lowPowerProp=false}:{variant
     },{rootMargin:"120px"});
     io.observe(el);
     step(0);render();
-    return()=>{cancelAnimationFrame(raf);ro.disconnect();io.disconnect();window.removeEventListener("pointermove",onMove);};
+    return()=>{cancelAnimationFrame(raf);ro.disconnect();io.disconnect();window.removeEventListener("pointerdown",onMove);window.removeEventListener("pointermove",onMove);};
   },[variant,lowPower]);
   return <canvas ref={ref} className="absolute inset-0 h-full w-full pointer-events-none" aria-hidden="true"/>;
 }
@@ -575,7 +578,7 @@ export function Hero({ready,lowPower,onViewCV}:{ready:boolean;lowPower:boolean;o
       {/* Top bar */}
       <motion.div initial={{opacity:0}} animate={{opacity:ready?1:0}} transition={{delay:0.6,duration:0.8}} className="relative flex items-center justify-between gap-2 px-4 pt-20 sm:px-5 md:px-14 md:pt-28" style={{zIndex:10}}>
         <TypeBot text={t("ROBOTICS / AUTOMATION","ROBOTIK / AUTOMATION")} delay={0.8} speed={22} style={{fontFamily:MN,fontSize:"clamp(11px,2.8vw,12.5px)",color:"rgba(255,255,255,0.72)",letterSpacing:"0.2em"}}/>
-        <span className="border border-white/15 bg-black/40 px-2.5 py-1 md:hidden" style={{fontFamily:MN,fontSize:"10px",color:"rgba(255,255,255,0.68)",letterSpacing:"0.16em"}}>6-DOF · LIVE</span>
+        <span className="border border-white/15 bg-black/50 px-2.5 py-1 backdrop-blur-sm md:hidden" style={{fontFamily:MN,fontSize:"10px",color:"rgba(255,255,255,0.74)",letterSpacing:"0.15em"}}>6-DOF · TAP TO AIM</span>
       </motion.div>
 
       {/* Main content */}

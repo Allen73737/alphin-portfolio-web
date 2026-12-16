@@ -236,14 +236,21 @@ export function Nav({onHireClick,onRecruiterClick,simple,onToggleSimple}:{onHire
             </motion.button>
           </div>
 
-          {/* Mobile toggle */}
-          <button className="lg:hidden" onClick={()=>setOpen(o=>!o)}
-            style={{color:lCol,fontFamily:MN,fontSize:"12.5px",letterSpacing:"0.22em",
-              border:`1px solid ${lm?"rgba(0,0,0,0.18)":"rgba(255,255,255,0.15)"}`,
-              padding:"9px 12px",background:"transparent",cursor:"none",
-              transition:"color .25s,border-color .25s"}}>
-            {open?t("CLOSE","SCHLIESSEN"):"MENU"}
-          </button>
+          {/* Mobile quick CTA + toggle */}
+          <div className="flex items-center gap-2 lg:hidden">
+            <motion.button onClick={()=>{setOpen(false);onHireClick();}} whileTap={{scale:0.96}}
+              style={{fontFamily:MN,fontSize:"11px",letterSpacing:"0.14em",borderRadius:99,
+                padding:"8px 13px",background:ctaBg,color:ctaCol,display:"flex",alignItems:"center",gap:4,border:"none",cursor:"none"}}>
+              {t("HIRE","ANFRAGEN")} <ArrowUpRight size={11}/>
+            </motion.button>
+            <button onClick={()=>setOpen(o=>!o)}
+              style={{color:lCol,fontFamily:MN,fontSize:"12px",letterSpacing:"0.2em",
+                border:`1px solid ${lm?"rgba(0,0,0,0.18)":"rgba(255,255,255,0.18)"}`,
+                padding:"8px 11px",background:"transparent",cursor:"none",
+                transition:"color .25s,border-color .25s"}}>
+              {open?t("CLOSE","ZU"):"MENU"}
+            </button>
+          </div>
         </div>
       </motion.header>
 
@@ -262,28 +269,30 @@ export function Nav({onHireClick,onRecruiterClick,simple,onToggleSimple}:{onHire
             exit={{clipPath:"inset(0 0 100% 0)"}}
             transition={{duration:0.72,ease:[0.22,1,0.36,1]}}
             data-lenis-prevent=""
+            className="overflow-y-auto overscroll-contain"
             style={{position:"fixed",inset:0,zIndex:40,background:"#060606",
               display:"flex",flexDirection:"column",justifyContent:"center",
-              padding:"0 clamp(2rem,8vw,6rem)",gap:24}}>
+              padding:"84px clamp(1.4rem,6vw,4rem) 32px",gap:16}}>
             <CircuitBg opacity={0.04}/>
             <GearDecor size={260} teeth={16} speed={28} opacity={0.04} x="74%" y="50%" reverse/>
-            <div style={{fontFamily:MN,fontSize:"11.5px",color:"rgba(255,255,255,0.71)",letterSpacing:"0.3em",marginBottom:12}}>
+            <div style={{fontFamily:MN,fontSize:"11px",color:"rgba(255,255,255,0.71)",letterSpacing:"0.3em",marginBottom:4}}>
               SYS ▸ NAVIGATE
             </div>
             {links.map((n,i)=>(
               <motion.a key={n[0]} href={`#${n[0]}`}
-                initial={{x:-80,opacity:0}} animate={{x:0,opacity:1}}
-                transition={{delay:i*0.07,ease:[0.22,1,0.36,1]}}
+                initial={{x:-60,opacity:0}} animate={{x:0,opacity:1}}
+                transition={{delay:i*0.06,ease:[0.22,1,0.36,1]}}
                 onClick={()=>setOpen(false)}
-                style={{textDecoration:"none",display:"flex",alignItems:"baseline",gap:20}}>
-                <span style={{fontFamily:MN,fontSize:"11.5px",color:"rgba(255,255,255,0.66)",letterSpacing:"0.16em",minWidth:24}}>
+                style={{textDecoration:"none",display:"flex",alignItems:"baseline",gap:14}}>
+                <span style={{fontFamily:MN,fontSize:"11px",color:activeSection===n[0]?"#fff":"rgba(255,255,255,0.56)",letterSpacing:"0.16em",minWidth:22}}>
                   {String(i+1).padStart(2,"0")}
                 </span>
                 <span style={{fontFamily:BG,fontWeight:900,
-                  fontSize:"clamp(3rem,12vw,7rem)",
-                  color:"#fff",letterSpacing:"-0.045em",lineHeight:0.86}}>
+                  fontSize:"clamp(2.05rem,8.5vw,3.8rem)",
+                  color:activeSection===n[0]?"#fff":"rgba(255,255,255,0.82)",letterSpacing:"-0.045em",lineHeight:0.9}}>
                   {n[1]}
                 </span>
+                {activeSection===n[0]&&<span className="ml-auto h-2 w-2 rounded-full bg-white" aria-hidden/>}
               </motion.a>
             ))}
             <SiteControls lm={false} simple={simple} onToggleSimple={onToggleSimple}/>

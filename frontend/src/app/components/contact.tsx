@@ -103,36 +103,36 @@ export function Contact() {
       <HUDFrame label="06_CONTACT"/>
       <GearDecor size={280} teeth={22} speed={50} opacity={0.04} x="68%" y="-8%"/>
       <GearDecor size={150} teeth={14} speed={30} opacity={0.038} x="-3%" y="58%" reverse/>
-      <div className="absolute right-6 top-16 pointer-events-none select-none" aria-hidden>
-        <span style={{fontFamily:BG,fontWeight:900,fontSize:"clamp(8rem,22vw,18rem)",color:"rgba(255,255,255,0.035)",lineHeight:1,letterSpacing:"-0.055em"}}>06</span>
+      <div className="absolute right-4 top-10 pointer-events-none select-none md:right-6 md:top-16" aria-hidden>
+        <span style={{fontFamily:BG,fontWeight:900,fontSize:"clamp(5.5rem,20vw,18rem)",color:"rgba(255,255,255,0.035)",lineHeight:1,letterSpacing:"-0.055em"}}>06</span>
       </div>
       <div className="relative max-w-screen-xl mx-auto">
-        <TypeBot text={t("06 / CONTACT","06 / KONTAKT")} delay={0.1} speed={28} style={{fontFamily:MN,fontSize:"11.5px",color:"rgba(255,255,255,0.64)",letterSpacing:"0.32em",display:"block",marginBottom:"3.5rem"}}/>
-        <div className="grid md:grid-cols-[1fr_1.1fr] gap-16 md:gap-20 items-start">
+        <TypeBot text={t("06 / CONTACT","06 / KONTAKT")} delay={0.1} speed={28} style={{fontFamily:MN,fontSize:"11.5px",color:"rgba(255,255,255,0.64)",letterSpacing:"0.32em",display:"block",marginBottom:"1.75rem"}}/>
+        <div className="grid items-start gap-10 md:grid-cols-[1fr_1.1fr] md:gap-20">
           <motion.div style={{y,opacity:op}}>
-            <h2 style={{fontFamily:BG,fontWeight:900,letterSpacing:"-0.048em",lineHeight:0.86,fontSize:"clamp(2.05rem,7vw,7rem)",marginBottom:"2rem"}}>
+            <h2 style={{fontFamily:BG,fontWeight:900,letterSpacing:"-0.048em",lineHeight:0.86,fontSize:"clamp(2.05rem,7vw,7rem)",marginBottom:"1.5rem"}}>
               <WordReveal text={t("Let's build","Lassen Sie uns")} delay={0}/><br/>
               <WordReveal text={t("something","etwas bauen,")} delay={0.12}/><br/>
               <WordReveal text={t("that moves.","das sich bewegt.")} delay={0.24} color="rgba(255,255,255,0.58)"/>
             </h2>
-            <motion.p initial={{opacity:0,clipPath:"inset(0 100% 0 0)"}} whileInView={{opacity:1,clipPath:"inset(0 0% 0 0)"}} viewport={{once:false}} transition={{duration:1.1,ease:[0.22,1,0.36,1],delay:0.3}} style={{fontFamily:BODY,fontSize:"18px",color:"rgba(255,255,255,0.82)",lineHeight:1.7,maxWidth:"44ch",marginBottom:"2.5rem"}}>
+            <motion.p initial={{opacity:0,clipPath:"inset(0 100% 0 0)"}} whileInView={{opacity:1,clipPath:"inset(0 0% 0 0)"}} viewport={{once:false}} transition={{duration:1.1,ease:[0.22,1,0.36,1],delay:0.3}} style={{fontFamily:BODY,fontSize:"clamp(15.5px,1.5vw,18px)",color:"rgba(255,255,255,0.82)",lineHeight:1.68,maxWidth:"44ch",marginBottom:"1.75rem"}}>
               {t("I'm open to full-time roles, research collaborations, and consulting in robotics and automation. I'm always happy to talk mobile manipulators, vision-guided systems, or the best coffee in Leverkusen.","Ich bin offen für Festanstellungen, Forschungskooperationen und Beratung in Robotik und Automatisierung. Ich spreche jederzeit gern über mobile Manipulatoren, bildgestützte Systeme oder den besten Kaffee in Leverkusen.")}
             </motion.p>
-            <div className="flex flex-col gap-3.5">
+            <div className="flex flex-col gap-2.5 md:gap-3.5">
               {contactLinks().filter(c=>c.kind!=="website").map(c=>({I:c.kind==="email"?Mail:c.kind==="linkedin"?Linkedin:c.kind==="github"?Github:ExternalLink,label:c.label.toUpperCase(),v:c.v,href:c.href})).map(({I,label,v,href})=>(
                 <Mag key={v} str={0.1}>
-                  <a href={href} className="group flex items-center gap-3" style={{textDecoration:"none"}}>
+                  <a href={href} className="group flex w-full items-center gap-3 border border-white/10 bg-white/[0.025] p-3 transition-colors hover:border-white/30 md:border-0 md:bg-transparent md:p-0" style={{textDecoration:"none"}}>
                     <div style={{width:34,height:34,border:"1px solid rgba(255,255,255,0.18)",display:"flex",alignItems:"center",justifyContent:"center",color:"rgba(255,255,255,0.62)",transition:"all .22s",flexShrink:0}} className="group-hover:border-white/50 group-hover:text-white"><I size={14}/></div>
-                    <div>
-                      <div style={{fontFamily:MN,fontSize:"11.5px",color:"rgba(255,255,255,0.74)",letterSpacing:"0.18em",marginBottom:3}}>{label}</div>
-                      <div style={{fontFamily:MN,fontSize:"15px",color:"rgba(255,255,255,0.86)",letterSpacing:"0.04em",transition:"color .22s"}} className="group-hover:text-white">{v}</div>
+                    <div className="min-w-0 flex-1">
+                      <div style={{fontFamily:MN,fontSize:"11px",color:"rgba(255,255,255,0.74)",letterSpacing:"0.18em",marginBottom:2}}>{label}</div>
+                      <div style={{fontFamily:MN,fontSize:"clamp(13px,3.2vw,15px)",color:"rgba(255,255,255,0.88)",letterSpacing:"0.03em",transition:"color .22s"}} className="break-all group-hover:text-white">{v}</div>
                     </div>
-                    <ArrowUpRight size={11} style={{color:"rgba(255,255,255,0.15)",marginLeft:"auto"}} className="opacity-0 group-hover:opacity-100 transition-opacity"/>
+                    <ArrowUpRight size={12} style={{color:"rgba(255,255,255,0.35)",marginLeft:"auto"}} className="shrink-0 opacity-60 transition-opacity md:opacity-0 md:group-hover:opacity-100"/>
                   </a>
                 </Mag>
               ))}
             </div>
-            {!SIMPLE&&<div className="mt-10 border border-white/10 bg-white/[0.015]">
+            {!SIMPLE&&<div className="mt-8 border border-white/10 bg-white/[0.015] md:mt-10">
               <RobotHeadCompanion/>
             </div>}
           </motion.div>
@@ -203,7 +203,7 @@ export function Footer() {
         </div>
 
         {/* columns */}
-        <div className="grid gap-12 py-16 sm:grid-cols-2 lg:grid-cols-[1.1fr_0.8fr_1fr_1.1fr]">
+        <div className="grid gap-8 py-10 sm:grid-cols-2 md:gap-12 md:py-16 lg:grid-cols-[1.1fr_0.8fr_1fr_1.1fr]">
           <div>
             <div style={head}>{t("BASED IN","STANDORT")}</div>
             <div style={{fontFamily:BG,fontWeight:800,fontSize:"1.6rem",letterSpacing:"-0.03em",lineHeight:1.1}}>{PROFILE.location.split(",").map((part,i,a)=><span key={i}>{part.trim()}{i<a.length-1?<>,<br/></>:null}</span>)}</div>
@@ -254,7 +254,7 @@ export function Footer() {
 
       {/* bottom bar */}
       <div className="relative bg-black text-white">
-        <div className="mx-auto flex max-w-screen-2xl flex-col items-start justify-between gap-4 px-6 py-6 sm:flex-row sm:items-center md:px-12">
+        <div className="mx-auto flex max-w-screen-2xl flex-col items-start justify-between gap-4 px-5 pt-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:flex-row sm:items-center md:px-12">
           <span style={{fontFamily:MN,fontSize:"12.5px",color:"rgba(255,255,255,0.7)",letterSpacing:"0.1em"}}>{t(`© ${new Date().getFullYear()} ${PROFILE.name.toUpperCase()} · SELF-BUILT FROM RESUME`,`© ${new Date().getFullYear()} ${PROFILE.name.toUpperCase()} · AUS DEM LEBENSLAUF GEBAUT`)}</span>
           <div className="flex flex-wrap items-center gap-3">
             <a href={`${import.meta.env.BASE_URL}studio`} onClick={()=>{try{sessionStorage.setItem("portfolio-last-scroll",String(Math.round(window.scrollY)));}catch{/* storage blocked */}}} className="rounded-full border border-white/25 px-5 py-2.5 text-white/85 transition-colors hover:border-white hover:bg-white hover:text-black"

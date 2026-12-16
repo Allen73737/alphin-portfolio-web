@@ -87,7 +87,7 @@ export default function ChatWidget() {
       {!open && (
         <motion.button key="launch" initial={{ opacity: 0, scale: 0.7 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.7 }} transition={{ type: "spring", stiffness: 300, damping: 24 }}
           onClick={() => setChatOpen(true)} data-cur="CHAT" aria-label={unread ? t(`Open chat, ${unread} new messages`, `Chat öffnen, ${unread} neue Nachrichten`) : t("Open chat", "Chat öffnen")}
-          className="fixed bottom-[96px] right-4 z-[62] flex h-14 w-14 items-center justify-center rounded-full border border-black/20 bg-white text-black shadow-[0_6px_24px_rgba(0,0,0,0.4)] md:bottom-[116px] md:right-7">
+          className="fixed bottom-[calc(5.25rem+env(safe-area-inset-bottom))] right-4 z-[62] flex h-13 w-13 items-center justify-center rounded-full border border-black/20 bg-white text-black shadow-[0_6px_24px_rgba(0,0,0,0.4)] md:bottom-[116px] md:right-7 md:h-14 md:w-14">
           <MessageSquare size={22} />
           {unread > 0 && <span className="absolute -right-1 -top-1 flex h-6 min-w-6 items-center justify-center rounded-full bg-emerald-300 px-1.5" style={{ fontFamily: MN, fontSize: "12px" }}>{unread}</span>}
         </motion.button>
@@ -95,7 +95,7 @@ export default function ChatWidget() {
       {open && (
         <motion.div key="panel" ref={panel} tabIndex={-1} role="dialog" aria-label={t(`Chat with ${first}`, `Chat mit ${first}`)}
           initial={{ opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 40 }} transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
-          className="fixed inset-x-0 bottom-0 z-[9985] flex h-[100dvh] flex-col overflow-hidden bg-[#0c0c0c] text-white sm:inset-x-auto sm:bottom-7 sm:right-7 sm:h-[min(640px,calc(100dvh-56px))] sm:w-[400px] sm:border sm:border-white/20 sm:shadow-[0_24px_80px_rgba(0,0,0,0.6)]" style={{ outline: "none" }}>
+          className="fixed inset-x-0 bottom-0 z-[9985] flex h-[100dvh] flex-col overflow-hidden bg-[#0c0c0c] pb-[env(safe-area-inset-bottom)] text-white sm:inset-x-auto sm:bottom-7 sm:right-7 sm:h-[min(640px,calc(100dvh-56px))] sm:w-[400px] sm:border sm:border-white/20 sm:pb-0 sm:shadow-[0_24px_80px_rgba(0,0,0,0.6)]" style={{ outline: "none" }}>
           <div className="flex shrink-0 items-center justify-between gap-3 border-b border-white/12 px-5 py-4">
             <div className="min-w-0">
               <div className="truncate" style={{ fontFamily: BG, fontWeight: 800, fontSize: "1.25rem", letterSpacing: "-0.02em" }}>{first}</div>
