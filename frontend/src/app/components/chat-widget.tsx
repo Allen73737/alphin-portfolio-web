@@ -87,7 +87,7 @@ export default function ChatWidget() {
       {!open && (
         <motion.button key="launch" initial={{ opacity: 0, scale: 0.7 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.7 }} transition={{ type: "spring", stiffness: 300, damping: 24 }}
           onClick={() => setChatOpen(true)} data-cur="CHAT" aria-label={unread ? t(`Open chat, ${unread} new messages`, `Chat öffnen, ${unread} neue Nachrichten`) : t("Open chat", "Chat öffnen")}
-          className="fixed bottom-[calc(5.25rem+env(safe-area-inset-bottom))] right-4 z-[62] flex h-13 w-13 items-center justify-center rounded-full border border-black/20 bg-white text-black shadow-[0_6px_24px_rgba(0,0,0,0.4)] md:bottom-[116px] md:right-7 md:h-14 md:w-14">
+          className="fixed bottom-[calc(8.75rem+env(safe-area-inset-bottom))] right-4 z-[62] flex h-13 w-13 items-center justify-center rounded-full border border-black/20 bg-white text-black shadow-[0_6px_24px_rgba(0,0,0,0.4)] md:bottom-[9.5rem] md:right-7 md:h-14 md:w-14">
           <MessageSquare size={22} />
           {unread > 0 && <span className="absolute -right-1 -top-1 flex h-6 min-w-6 items-center justify-center rounded-full bg-emerald-300 px-1.5" style={{ fontFamily: MN, fontSize: "12px" }}>{unread}</span>}
         </motion.button>

@@ -574,7 +574,7 @@ export function RobotBuddy() {
           transition={{type:"spring",stiffness:260,damping:22}}
           whileHover="hover" whileTap={{scale:0.9}}
           onClick={()=>scrollToTarget(0)}
-          className="group fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-4 z-[60] flex items-center md:bottom-7 md:right-7"
+          className="group fixed bottom-[calc(4.25rem+env(safe-area-inset-bottom))] right-4 z-[60] flex items-center md:bottom-[4.5rem] md:right-7"
           style={{background:"transparent",border:0,padding:0}}>
           <AnimatePresence>
             {talk&&(

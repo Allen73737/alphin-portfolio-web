@@ -9,7 +9,7 @@ import { useLowPowerMode, lenisRef, scrollToTarget, SIMPLE, setSimpleFlag, PROFI
 if(typeof history!=="undefined"&&"scrollRestoration" in history)history.scrollRestoration="manual";
 import { fetchPortfolio, subscribeBuilds, lastSeenVersion, markSeen, type Source, type Diff, type Portfolio } from "./portfolio/store";
 import { parseReady } from "./portfolio/parseClient";
-import { SelfBuild, BuildBadge, replayRun, replayScript, type BuildRun } from "./components/builder";
+import { SelfBuild, replayScript, type BuildRun } from "./components/builder";
 import { useLang, t } from "./i18n";
 import { initAnalytics, track } from "./services";
 import { SITE } from "./config";
@@ -150,10 +150,6 @@ export default function App() {
     setTimeout(()=>setRun(null),750);
   },[apply]);
   const closeRun=useCallback(()=>setRun(null),[]);
-  const replay=useCallback(()=>{
-    const cur=getContent();
-    setRun(replayRun(cur,metaDiff(cur),Math.max(0,(cur.meta?.version??1)-1)));
-  },[]);
   useEffect(()=>{applyMeta();},[lang,rev]);
   useEffect(()=>{
     initAnalytics();
@@ -297,7 +293,6 @@ export default function App() {
       <AnimatePresence>{loading&&<Preloader3D onDone={done}/>}</AnimatePresence>
       <AnimatePresence>{transitioning&&<RoboticTransition tone={transitionTone} label={transitionLabel} onDone={()=>setTransitioning(false)}/>}</AnimatePresence>
       <AnimatePresence>{run&&<SelfBuild key={run.id} run={run} onDeploy={onDeploy} onClose={closeRun}/>}</AnimatePresence>
-      {!loading&&<BuildBadge connected={connected} source={source} onReplay={replay} onOpenStudio={()=>{try{sessionStorage.setItem("portfolio-last-scroll",String(Math.round(window.scrollY)));}catch{/* storage blocked */}window.location.href=`${import.meta.env.BASE_URL}studio`;}}/>}
       {!loading&&(source==="live"||connected||parseReady)&&<Suspense fallback={null}><ChatWidget/></Suspense>}
       {/* keyed by language and content revision: either change re-mounts the page so every section rebuilds */}
       <Fragment key={`${lang}-${simple?1:0}-${rev}`}>

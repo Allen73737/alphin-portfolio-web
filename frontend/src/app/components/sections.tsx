@@ -85,12 +85,13 @@ export function WorkPanel({project,i,mobile=false}:{project:typeof PROJECTS[0];i
 
 /* desktop: each card swings through a 3D coverflow as the track moves */
 export function CoverflowSlot({progress,i,children}:{progress:MotionValue<number>;i:number;children:React.ReactNode}) {
-  const c=i/(PROJECTS.length-1),w=1/(PROJECTS.length-1);
+  const span=Math.max(1,PROJECTS.length-1);
+  const c=i/span,w=1/span;
   const rotateY=useTransform(progress,[c-w,c,c+w],[16,0,-16]);
   const scale=useTransform(progress,[c-w,c,c+w],[0.9,1,0.9]);
   const dim=useTransform(progress,[c-w,c,c+w],[0.55,0,0.55]);
   return (
-    <motion.div className="relative h-[calc(100svh-10rem)] max-h-[760px] min-h-[560px] w-[76vw] shrink-0" style={{rotateY,scale,transformPerspective:1800}}>
+    <motion.div className="relative h-[calc(100svh-11.5rem)] max-h-[580px] min-h-[380px] w-[84vw] shrink-0 md:h-[calc(100svh-10rem)] md:max-h-[760px] md:min-h-[560px] md:w-[76vw]" style={{rotateY,scale,transformPerspective:1800}}>
       {children}
       <motion.div className="pointer-events-none absolute inset-0 z-10 bg-black" style={{opacity:dim}}/>
     </motion.div>
@@ -220,36 +221,38 @@ export function WorkCarousel() {
 }
 
 export function WorkSection() {
-  // phones, tablets and any touch device get the swipe carousel
-  const touchLayout=useMediaQuery("(max-width: 1023px), (pointer: coarse)");
-  return <div id="work">{touchLayout||SIMPLE?<WorkCarousel/>:<WorkTrack/>}</div>;
+  return <div id="work">{SIMPLE?<WorkCarousel/>:<WorkTrack/>}</div>;
 }
 
 export function WorkTrack() {
   const ref=useRef<HTMLElement>(null);
+  const mobile=useMediaQuery("(max-width: 767px)");
   const {scrollYProgress}=useScroll({target:ref,offset:["start start","end end"]});
-  const overflowVw=PROJECTS.length*76+(PROJECTS.length-1)*2+16-100;
+  const cardVw=mobile?84:76;
+  const gapVw=mobile?4:2;
+  const padVw=8;
+  const overflowVw=Math.max(0,PROJECTS.length*cardVw+(PROJECTS.length-1)*gapVw+padVw*2-100);
   const x=useTransform(scrollYProgress,[0,1],["0vw",`${-overflowVw}vw`]);
   const progress=useTransform(scrollYProgress,[0,1],["0%","100%"]);
   return (
-      <section ref={ref} className="relative" style={{height:`${100+(PROJECTS.length-1)*78}vh`}}>
+      <section ref={ref} className="relative" style={{height:`${100+(PROJECTS.length-1)*(mobile?60:78)}vh`}}>
         <div className="sticky top-0 h-[100svh] overflow-hidden border-y" style={{borderColor:BRD}}>
           <CircuitBg opacity={0.02}/><HUDFrame label="01_SELECTED_WORK" sublabel="DIRECT_SCROLL_MAPPING · NO_SPRING_LAG"/>
-          <div className="absolute left-8 right-8 top-7 z-20 flex items-center justify-between md:left-14 md:right-14">
-            <TypeBot text={t("01 / SELECTED PROJECTS","01 / AUSGEWÄHLTE PROJEKTE")} speed={24} style={{fontFamily:MN,fontSize:"12.5px",color:"rgba(255,255,255,0.7)",letterSpacing:"0.24em"}}/>
-            <span style={{fontFamily:MN,fontSize:"12.5px",color:"rgba(255,255,255,0.68)",letterSpacing:"0.12em"}}>SCROLL ↓ / TRACK →</span>
+          <div className="absolute left-5 right-5 top-20 z-20 flex items-center justify-between md:left-14 md:right-14 md:top-7">
+            <TypeBot text={t("01 / SELECTED PROJECTS","01 / AUSGEWÄHLTE PROJEKTE")} speed={24} style={{fontFamily:MN,fontSize:"clamp(11px,2.8vw,12.5px)",color:"rgba(255,255,255,0.7)",letterSpacing:"0.22em"}}/>
+            <span style={{fontFamily:MN,fontSize:"clamp(11px,2.8vw,12.5px)",color:"rgba(255,255,255,0.68)",letterSpacing:"0.12em"}}>SCROLL ↓ / TRACK →</span>
           </div>
-          <motion.div className="flex h-full items-center gap-[2vw] px-[8vw] pb-8 pt-24 will-change-transform" style={{x}}>
+          <motion.div className="flex h-full items-center gap-[4vw] px-[8vw] pb-12 pt-28 will-change-transform md:gap-[2vw] md:pb-8 md:pt-24" style={{x}}>
             {PROJECTS.map((project,i)=>(
               <CoverflowSlot key={project.num} progress={scrollYProgress} i={i}>
-                <WorkPanel project={project} i={i}/>
+                <WorkPanel project={project} i={i} mobile={mobile}/>
               </CoverflowSlot>
             ))}
           </motion.div>
-          <div className="absolute bottom-5 left-14 right-14 z-20 flex items-center gap-4">
+          <div className="absolute bottom-6 left-5 right-5 z-20 flex items-center gap-4 md:bottom-5 md:left-14 md:right-14">
             <span style={{fontFamily:MN,fontSize:"11.5px",color:"rgba(255,255,255,0.58)"}}>01</span>
             <div className="h-px flex-1 overflow-hidden bg-white/10"><motion.div className="h-full bg-white" style={{width:progress}}/></div>
-            <span style={{fontFamily:MN,fontSize:"11.5px",color:"rgba(255,255,255,0.58)"}}>05</span>
+            <span style={{fontFamily:MN,fontSize:"11.5px",color:"rgba(255,255,255,0.58)"}}>{String(PROJECTS.length).padStart(2,"0")}</span>
           </div>
         </div>
       </section>
