@@ -71,6 +71,16 @@ export function proj(cam:Cam,p:V3):[number,number,number] {
   return [cam.cx+v3Dot(d,cam.r)*cam.F/z,cam.cy-v3Dot(d,cam.u)*cam.F/z,z];
 }
 
+/* camera zoomed and shifted so every face lands inside a screen box (projection is linear in F) */
+export type Box={l:number;t:number;r:number;b:number};
+export function fitCam(target:V3,yaw:number,pitch:number,dist:number,maxF:number,faces:Face[],box:Box):Cam {
+  const unit=makeCam(target,yaw,pitch,dist,1,0,0);
+  let x0=Infinity,x1=-Infinity,y0=Infinity,y1=-Infinity;
+  for(const f of faces)for(const p of f.pts){const s=proj(unit,p);x0=Math.min(x0,s[0]);x1=Math.max(x1,s[0]);y0=Math.min(y0,s[1]);y1=Math.max(y1,s[1]);}
+  const F=Math.max(1,Math.min(maxF,(box.r-box.l)/(x1-x0),(box.b-box.t)/(y1-y0)));
+  return {...unit,F,cx:(box.l+box.r)/2-F*(x0+x1)/2,cy:(box.t+box.b)/2-F*(y0+y1)/2};
+}
+
 /* painter's-algorithm draw with dark-studio shading; glow faces render as emissive */
 export function drawFaces(ctx:CanvasRenderingContext2D,faces:Face[],cam:Cam,opts:{light?:V3;dark?:boolean;glowAlpha?:number;max?:number}={}) {
   const L=opts.light??v3Norm([-0.45,0.8,0.5]);

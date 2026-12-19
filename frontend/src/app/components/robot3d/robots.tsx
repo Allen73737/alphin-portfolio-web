@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import { motion, AnimatePresence, useScroll, type MotionValue } from "motion/react";
 import {
-  type V3, type Face, type Cam, m3T, m3Rx, m3Ry, m3Rz, m3Mul, m3P,
-  addBox, addCyl, addSphere, makeCam, proj, drawFaces, runCanvas,
+  type V3, type Face, type Cam, type Box, m3T, m3Rx, m3Ry, m3Rz, m3Mul, m3P,
+  addBox, addCyl, addSphere, makeCam, fitCam, proj, drawFaces, runCanvas,
 } from "./engine";
 import { t, onLang } from "../../i18n";
 /* read at render time only, so the lib ↔ robots import cycle is safe */
@@ -244,7 +244,7 @@ function buildAMR(out:Face[],e:number,T:number,hl:string[]) {
   return {at,lidar:[0.85,ly+0.06,0] as V3};
 }
 
-function ShowcaseCanvas({progress,lowPower}:{progress:MotionValue<number>;lowPower:boolean}) {
+function ShowcaseCanvas({progress,lowPower,title,panel}:{progress:MotionValue<number>;lowPower:boolean;title:RefObject<HTMLDivElement|null>;panel:RefObject<HTMLDivElement|null>}) {
   const ref=useRef<HTMLCanvasElement>(null);
   useEffect(()=>{
     const el=ref.current;if(!el)return;
@@ -253,14 +253,37 @@ function ShowcaseCanvas({progress,lowPower}:{progress:MotionValue<number>;lowPow
     window.addEventListener("pointermove",onMove,{passive:true});
     const par={x:0,y:0};
     let pSm=progress.get();
+    // below 1024px title and text card share the column with the robot: find the free space between them
+    const free:Box={l:0,t:0,r:0,b:0};
+    const measure=()=>{
+      if(!title.current||!panel.current)return;
+      const c=el.getBoundingClientRect(),a=title.current.getBoundingClientRect(),b=panel.current.getBoundingClientRect();
+      const beside=b.top-a.bottom<130&&c.right-b.right>180; // landscape phone: use the side instead
+      Object.assign(free,beside?{l:b.right-c.left,t:84,r:c.width,b:c.height}:{l:0,t:a.bottom-c.top,r:c.width,b:b.top-c.top});
+    };
+    measure();
+    const zone={...free};
+    const ro=new ResizeObserver(measure);
+    [el,title.current,panel.current].forEach(n=>n&&ro.observe(n));
     const stop=runCanvas(el,(ctx,W,H,dt,T)=>{
       const k=1-Math.exp(-dt*4);
       par.x+=(mouse.x-par.x)*k;par.y+=(mouse.y-par.y)*k;
       pSm+=(progress.get()-pSm)*(dt?1-Math.exp(-dt*8):1);
       const p=pSm,stage=stageOf(p),wide=W>=1024;
       const e=ss(0.04,0.2,p)*(1-ss(0.76,0.9,p));
-      const F=Math.min(H*1.2,W*(wide?0.95:1.25));
-      const cam=makeCam([0.1,0.95,0],-0.75+p*2.3+par.x*0.3,0.34-p*0.08+par.y*0.08,8.4,F,wide?W*0.63:W*0.5,wide?H*0.56:H*0.4);
+      const faces:Face[]=[];
+      const {at,lidar}=buildAMR(faces,e,T,STAGES[stage].groups);
+      const yaw=-0.75+p*2.3+par.x*0.3,pitch=0.34-p*0.08+par.y*0.08;
+      let cam:Cam;
+      ctx.save();
+      if(wide)cam=makeCam([0.1,0.95,0],yaw,pitch,8.4,Math.min(H*1.2,W*0.95),W*0.63,H*0.56);
+      else{
+        // ease toward the measured space: the card changes height between stages
+        for(const s of ["l","t","r","b"] as const)zone[s]+=(free[s]-zone[s])*(dt?1-Math.exp(-dt*8):1);
+        ctx.beginPath();ctx.rect(free.l,free.t,free.r-free.l,Math.max(0,free.b-free.t));ctx.clip();
+        cam=fitCam([0.1,0.95,0],yaw,pitch,8.4,Math.min(H*1.2,W*1.25),faces,{l:zone.l+18,t:zone.t+30,r:zone.r-18,b:zone.b-14});
+      }
+      const F=cam.F;
       const P=(v:V3)=>proj(cam,v);
       const line=(a:V3,b:V3)=>{const A=P(a),B=P(b);ctx.beginPath();ctx.moveTo(A[0],A[1]);ctx.lineTo(B[0],B[1]);ctx.stroke();};
       // floor grid, faded radially
@@ -274,8 +297,6 @@ function ShowcaseCanvas({progress,lowPower}:{progress:MotionValue<number>;lowPow
       ctx.globalCompositeOperation="source-over";
       ring(ctx,cam,[0,0,0],2.2,"rgba(255,255,255,0.18)",[4,8]);
 
-      const faces:Face[]=[];
-      const {at,lidar}=buildAMR(faces,e,T,STAGES[stage].groups);
       // lidar sweep fan
       const lc=P(lidar),la=T*2.6;
       for(let i=0;i<26;i++){
@@ -297,12 +318,21 @@ function ShowcaseCanvas({progress,lowPower}:{progress:MotionValue<number>;lowPow
       // callout labels
       const la2=ss(0.08,0.2,p)*(1-ss(0.8,0.9,p))*(stage===3?0:1)+(stage===3?ss(0.9,1,p):0);
       if(la2>0.02){
-        const small=W<640;
-        STAGES[stage].groups.forEach(g=>{
-          const L=AMR_LABELS.find(l=>l.g===g);if(!L)return;
-          const s=P(at[g]),dir=s[0]<(wide?W*0.63:W*0.5)?-1:1;
-          const ox=s[0]+dir*(small?26:48),oy=s[1]-(small?22:36),len=small?96:150;
-          const ex=Math.min(W-8,Math.max(8,ox+dir*len));
+        const small=W<640,mid=wide?W*0.63:(zone.l+zone.r)/2,brief=!wide&&STAGES[stage].groups.length>2;
+        const tags=STAGES[stage].groups.flatMap(g=>{
+          const L=AMR_LABELS.find(l=>l.g===g);if(!L)return [];
+          const s=P(at[g]),dir=s[0]<mid?-1:1;
+          return [{L,s,dir,oy:s[1]-(small?22:36)}];
+        });
+        // narrow screens: stack each side's labels without overlap, inside the free space
+        if(!wide)for(const d of [-1,1]){
+          const side=tags.filter(a=>a.dir===d).sort((a,b)=>a.oy-b.oy),gap=brief?20:40,below=brief?6:24;
+          side.forEach((a,i)=>{a.oy=Math.max(a.oy,i?side[i-1].oy+gap:free.t+24);});
+          for(let i=side.length-1;i>=0;i--)side[i].oy=Math.min(side[i].oy,i<side.length-1?side[i+1].oy-gap:free.b-below);
+        }
+        tags.forEach(({L,s,dir,oy})=>{
+          const ox=s[0]+dir*(small?26:48),len=small?96:150;
+          const ex=wide?Math.min(W-8,Math.max(8,ox+dir*len)):Math.min(free.r-14,Math.max(free.l+14,ox+dir*len));
           ctx.globalAlpha=la2;
           ctx.strokeStyle="rgba(255,255,255,0.55)";ctx.lineWidth=0.9;
           ctx.beginPath();ctx.moveTo(s[0],s[1]);ctx.lineTo(ox,oy);ctx.lineTo(ex,oy);ctx.stroke();
@@ -310,21 +340,22 @@ function ShowcaseCanvas({progress,lowPower}:{progress:MotionValue<number>;lowPow
           ctx.strokeStyle="rgba(255,255,255,0.4)";ctx.beginPath();ctx.arc(s[0],s[1],7+2*Math.sin(T*3),0,Math.PI*2);ctx.stroke();
           // text sits on the horizontal leader, aligned to its outer end
           ctx.textAlign=dir<0?"left":"right";
-          ctx.font=`500 ${small?11:13}px ${MN}`;ctx.fillStyle="#fff";
+          ctx.font=`500 ${small?11.5:13}px ${MN}`;ctx.fillStyle="#fff";
           ctx.fillText(L.t,ex,oy-8);
-          ctx.font=`${small?10.5:12.5}px ${BODY}`;ctx.fillStyle="rgba(255,255,255,0.75)";
-          ctx.fillText(L.s,ex,oy+17);
+          ctx.font=`${small?11.5:12.5}px ${BODY}`;ctx.fillStyle="rgba(255,255,255,0.75)";
+          if(!brief)ctx.fillText(L.s,ex,oy+17);
           ctx.textAlign="left";ctx.globalAlpha=1;
         });
       }
+      ctx.restore();
     },{lowPower});
-    return()=>{stop();window.removeEventListener("pointermove",onMove);};
-  },[progress,lowPower]);
+    return()=>{stop();ro.disconnect();window.removeEventListener("pointermove",onMove);};
+  },[progress,lowPower,title,panel]);
   return <canvas ref={ref} className="absolute inset-0 h-full w-full pointer-events-none" aria-hidden="true"/>;
 }
 
 export function RobotShowcase({lowPower=false}:{lowPower?:boolean}) {
-  const ref=useRef<HTMLElement>(null);
+  const ref=useRef<HTMLElement>(null),title=useRef<HTMLDivElement>(null),panel=useRef<HTMLDivElement>(null);
   const {scrollYProgress}=useScroll({target:ref,offset:["start start","end end"]});
   const [stage,setStage]=useState(0);
   const [pct,setPct]=useState(0);
@@ -333,11 +364,11 @@ export function RobotShowcase({lowPower=false}:{lowPower?:boolean}) {
   return (
     <section ref={ref} id="anatomy" className="relative h-[280vh] md:h-[360vh]">
       <div className="sticky top-0 h-[100svh] overflow-hidden border-y" style={{borderColor:"rgba(255,255,255,0.065)",background:"radial-gradient(ellipse 60% 55% at 63% 55%,#141414 0%,#080808 72%)"}}>
-        <ShowcaseCanvas progress={scrollYProgress} lowPower={lowPower}/>
-        <div className="pointer-events-none absolute inset-0" style={{background:"linear-gradient(to right,rgba(8,8,8,0.85) 0%,rgba(8,8,8,0.35) 38%,transparent 60%)"}}/>
+        <ShowcaseCanvas progress={scrollYProgress} lowPower={lowPower} title={title} panel={panel}/>
+        <div className="pointer-events-none absolute inset-0 hidden lg:block" style={{background:"linear-gradient(to right,rgba(8,8,8,0.85) 0%,rgba(8,8,8,0.35) 38%,transparent 60%)"}}/>
         {/* header */}
         <div className="relative z-10 flex h-full flex-col justify-between px-6 pb-8 pt-24 md:px-14 md:pb-12 md:pt-28">
-          <div>
+          <div ref={title}>
             <div style={{fontFamily:MN,fontSize:"12.5px",color:"rgba(255,255,255,0.78)",letterSpacing:"0.24em"}}>{t("SYSTEM ANATOMY / MOBILE MANIPULATOR","SYSTEMANATOMIE / MOBILER MANIPULATOR")}</div>
             <h2 className="mt-5" style={{fontFamily:BG,fontWeight:900,fontSize:"clamp(1.95rem,6.4vw,6.4rem)",letterSpacing:"-0.05em",lineHeight:0.86}}>
               {t("EVERY PART,","JEDES TEIL")}<br/><span style={{color:"rgba(255,255,255,0.45)"}}>{t("ENGINEERED.","DURCHDACHT.")}</span>
@@ -345,7 +376,7 @@ export function RobotShowcase({lowPower=false}:{lowPower?:boolean}) {
           </div>
           {/* stage panel */}
           <div className="flex items-end justify-between gap-6">
-            <div className="max-w-[460px] border border-white/15 bg-black/50 p-5 backdrop-blur-md md:p-7">
+            <div ref={panel} className="max-w-[460px] border border-white/15 bg-black/50 p-5 backdrop-blur-md md:p-7">
               <AnimatePresence mode="wait">
                 <motion.div key={stage} initial={{opacity:0,y:14}} animate={{opacity:1,y:0}} exit={{opacity:0,y:-10}} transition={{duration:0.4,ease:[0.22,1,0.36,1]}}>
                   <div className="flex items-baseline gap-4">
