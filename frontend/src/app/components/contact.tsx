@@ -18,6 +18,7 @@ import alphinCVPage2 from "@/imports/AlphinFrancis-page-2.png";
 import { type V3, type Face, type Cam, m3T, m3Ry, m3Rx, m3Rz, m3Mul, m3P, v3Sub, v3Dot, v3Norm, addBox, addCyl, makeCam, proj, runCanvas } from "@/app/components/robot3d/engine";
 import { Preloader3D, RobotShowcase, RobotHeadCompanion } from "@/app/components/robot3d/robots";
 
+import { pageSections, EXTRA_SECTIONS, PAGES, pageHref, sectionNo } from "../lib";
 import { BG, MN, BODY, BRD, scrollToTarget, ROLES, SIMPLE, PROFILE, ABOUT, contactLinks, mailHref, cvHref, cvFileName, fitFont } from "../lib";
 import { nameLines } from "./hero";
 import { GearDecor, TypeBot, HUDFrame, CircuitBg, HexDotBg, WordReveal, Mag } from "./fx";
@@ -104,10 +105,10 @@ export function Contact() {
       <GearDecor size={280} teeth={22} speed={50} opacity={0.04} x="68%" y="-8%"/>
       <GearDecor size={150} teeth={14} speed={30} opacity={0.038} x="-3%" y="58%" reverse/>
       <div className="absolute right-4 top-10 pointer-events-none select-none md:right-6 md:top-16" aria-hidden>
-        <span style={{fontFamily:BG,fontWeight:900,fontSize:"clamp(5.5rem,20vw,18rem)",color:"rgba(255,255,255,0.035)",lineHeight:1,letterSpacing:"-0.055em"}}>06</span>
+        <span style={{fontFamily:BG,fontWeight:900,fontSize:"clamp(5.5rem,20vw,18rem)",color:"rgba(255,255,255,0.035)",lineHeight:1,letterSpacing:"-0.055em"}}>{sectionNo("contact")}</span>
       </div>
       <div className="relative max-w-screen-xl mx-auto">
-        <TypeBot text={t("06 / CONTACT","06 / KONTAKT")} delay={0.1} speed={28} style={{fontFamily:MN,fontSize:"11.5px",color:"rgba(255,255,255,0.64)",letterSpacing:"0.32em",display:"block",marginBottom:"1.75rem"}}/>
+        <TypeBot text={`${sectionNo("contact")} / ${t("CONTACT","KONTAKT")}`} delay={0.1} speed={28} style={{fontFamily:MN,fontSize:"11.5px",color:"rgba(255,255,255,0.64)",letterSpacing:"0.32em",display:"block",marginBottom:"1.75rem"}}/>
         <div className="grid items-start gap-10 md:grid-cols-[1fr_1.1fr] md:gap-20">
           <motion.div style={{y,opacity:op}}>
             <h2 style={{fontFamily:BG,fontWeight:900,letterSpacing:"-0.048em",lineHeight:0.86,fontSize:"clamp(2.05rem,7vw,7rem)",marginBottom:"1.5rem"}}>
@@ -156,7 +157,9 @@ export function Footer() {
   const ref=useRef<HTMLElement>(null);
   const {scrollYProgress}=useScroll({target:ref,offset:["start end","end end"]});
   const nameY=useTransform(scrollYProgress,[0.35,1],["55%","0%"]);
-  const navLinks:[string,string][]=[["work",t("Work","Projekte")],...(!SIMPLE?[["lab",t("Lab","Labor")] as [string,string]]:[]),["anatomy",t("Anatomy","Anatomie")],["about",t("About","Über mich")],["skills","Skills"],["contact",t("Contact","Kontakt")]];
+  // every section on the page, in the Studio order, then the pages
+  const NAMES:Record<string,string>={work:t("Work","Projekte"),lab:t("Lab","Labor"),anatomy:t("Anatomy","Anatomie"),about:t("About","Über mich"),experience:t("Experience","Erfahrung"),skills:"Skills",contact:t("Contact","Kontakt")};
+  const navLinks:[string,string][]=[...pageSections().flatMap(id=>NAMES[id]?[[`#${id}`,NAMES[id]] as [string,string]]:id.startsWith("custom:")?EXTRA_SECTIONS.filter(s=>`custom:${s.id}`===id).map(s=>[`#s-${s.id}`,s.title] as [string,string]):[]),...PAGES.map(p=>[pageHref(p.id),p.title] as [string,string])];
   const contacts=contactLinks().map(c=>({l:c.label,v:c.kind==="linkedin"?c.v.replace(/^linkedin\.com\//,""):c.v,href:c.href}));
   const head:React.CSSProperties={fontFamily:MN,fontSize:"12px",color:"rgba(0,0,0,0.55)",letterSpacing:"0.2em",marginBottom:18,paddingBottom:12,borderBottom:"1px solid rgba(0,0,0,0.1)"};
   const link="group flex items-center justify-between gap-3 py-2.5 text-black/70 transition-colors hover:text-black";
@@ -216,7 +219,7 @@ export function Footer() {
             <div style={head}>{t("NAVIGATE","NAVIGATION")}</div>
             <nav className="flex flex-col">
               {navLinks.map(([id,n])=>(
-                <a key={id} href={`#${id}`} className={link} style={{fontFamily:BG,fontWeight:700,fontSize:"1.15rem",textDecoration:"none"}}>
+                <a key={id} href={id} className={link} style={{fontFamily:BG,fontWeight:700,fontSize:"1.15rem",textDecoration:"none"}}>
                   {n}<ArrowUpRight size={15} className="opacity-0 transition-all group-hover:opacity-100 group-hover:translate-x-0.5"/>
                 </a>
               ))}

@@ -1,4 +1,4 @@
-import type { Portfolio, Diff } from "./types";
+import type { Portfolio, Diff, CustomSection, Page, Layout, SectionStyle } from "./types";
 
 export const VISUALS = ["manipulator", "circuit", "mobile-robot", "ai", "vehicle", "lab", "vision", "code"] as const;
 
@@ -149,7 +149,77 @@ export function normalizePortfolio(raw: any, fallback?: Portfolio | null): Portf
   );
   if (phases.length < 3 && fb.phases) phases = fb.phases;
 
-  return { schemaVersion: 1, profile, roles, about, projects, timeline, skills, phases };
+  // missing entirely (an older version or a resume parse that knows nothing of them): keep the live ones
+  const sections = normalizeSections(raw.sections ?? fb.sections);
+  const pages = normalizePages(raw.pages ?? fb.pages, projects.map((x) => x.id));
+  const layout = normalizeLayout(raw.layout ?? fb.layout, sections.map((s) => s.id));
+  return { schemaVersion: 1, profile, roles, about, projects, timeline, skills, phases, sections, pages, layout };
+}
+
+/* ─── extra sections, pages, layout ───────────────────────────────── */
+export const SECTION_STYLES = ["cards", "list", "timeline"] as const;
+/* the site's own sections, in their default order; hero and footer always stay first and last */
+export const BUILTIN_SECTIONS = ["work", "lab", "statement", "anatomy", "about", "experience", "skills", "systems", "contact"] as const;
+
+/* keeps line breaks: page bodies use them for paragraphs, headings and bullets */
+const text = (v: any, max: number) => {
+  if (typeof v === "string") v = { en: v, de: v };
+  const one = (s: unknown) => (typeof s === "string" ? s.replace(/\r\n?/g, "\n").split("\n").map((l) => l.replace(/[ \t]+/g, " ").trimEnd()).join("\n").replace(/\n{3,}/g, "\n\n").trim().slice(0, max) : "");
+  const en = one(v?.en);
+  return { en, de: one(v?.de) || en };
+};
+
+function normalizeSections(v: unknown): CustomSection[] {
+  return withIds(
+    list<any>(v, 12)
+      .map((s) => ({
+        _id: s?.id,
+        source: (s?.source === "resume" ? "resume" : "admin") as CustomSection["source"],
+        title: loc(s?.title, 60),
+        kicker: loc(s?.kicker, 60),
+        style: ((SECTION_STYLES as readonly string[]).includes(s?.style) ? s.style : "cards") as SectionStyle,
+        items: withIds(
+          list<any>(s?.items, 30)
+            .map((x) => ({ _id: x?.id, title: loc(x?.title, 120), subtitle: loc(x?.subtitle, 120), date: loc(x?.date, 30), desc: loc(x?.desc, 800), url: url(x?.url), tags: list(x?.tags, 8).map((t) => loc(t, 30)).filter((t) => t.en) }))
+            .filter((x) => x.title.en),
+          (x) => x.title.en,
+        ),
+      }))
+      .filter((s) => s.title.en),
+    (s) => s.title.en,
+  );
+}
+
+function normalizePages(v: unknown, projectIds: string[]): Page[] {
+  return withIds(
+    list<any>(v, 30)
+      .map((p) => ({
+        _id: typeof p?.id === "string" ? slug(p.id) : undefined,
+        title: loc(p?.title, 100),
+        kicker: loc(p?.kicker, 60),
+        summary: loc(p?.summary, 400),
+        body: text(p?.body, 20000),
+        cover: ((VISUALS as readonly string[]).includes(p?.cover) ? p.cover : "") as Page["cover"],
+        projectId: projectIds.includes(p?.projectId) ? p.projectId : "",
+        published: p?.published !== false,
+      }))
+      .filter((p) => p.title.en),
+    (p) => p.title.en,
+  );
+}
+
+function normalizeLayout(v: any, sectionIds: string[]): Layout {
+  const known = [...BUILTIN_SECTIONS, ...sectionIds.map((id) => `custom:${id}`)];
+  const order = [...new Set(list<string>(v?.order, 60).filter((id) => known.includes(id)))];
+  // anything not placed yet: built-ins at their default spot, new custom sections just before contact
+  for (const id of known) {
+    if (order.includes(id)) continue;
+    const def = (BUILTIN_SECTIONS as readonly string[]).indexOf(id);
+    const after = def > 0 ? order.indexOf(BUILTIN_SECTIONS[def - 1]) : -1;
+    const contact = order.indexOf("contact");
+    order.splice(def >= 0 ? after + 1 : contact >= 0 ? contact : order.length, 0, id);
+  }
+  return { order, hidden: [...new Set(list<string>(v?.hidden, 60).filter((id) => known.includes(id)))] };
 }
 
 const canon = (v: any): any =>
@@ -161,6 +231,7 @@ const canon = (v: any): any =>
 const eq = (a: any, b: any) => JSON.stringify(canon(a)) === JSON.stringify(canon(b));
 const SECTIONS = { projects: "project", timeline: "entry", skills: "skill domain", phases: "method step" } as const;
 const itemLabel = (item: any) => item?.title?.en || item?.role?.en || item?.label?.en || item?.id;
+export { slug };
 
 export function diffPortfolio(prev: Portfolio | null | undefined, next: Portfolio): Diff & { summary: string[] } {
   const out: Diff & { summary: string[] } = { summary: [] };
@@ -187,6 +258,25 @@ export function diffPortfolio(prev: Portfolio | null | undefined, next: Portfoli
   };
   fieldDiff("profile", prev.profile, next.profile);
   fieldDiff("about", prev.about, next.about);
+
+  // extra sections: a section and its items both count, as "section/item" ids
+  const flat = (doc: Portfolio) => new Map((doc.sections || []).flatMap((s) => [[s.id, { ...s, items: [] }] as [string, any], ...s.items.map((x) => [`${s.id}/${x.id}`, x] as [string, any])]));
+  const sa = flat(prev), sb = flat(next);
+  const sec = { added: [...sb.keys()].filter((id) => !sa.has(id)), removed: [...sa.keys()].filter((id) => !sb.has(id)), changed: [...sb.keys()].filter((id) => sa.has(id) && !eq(sa.get(id), sb.get(id))) };
+  if (sec.added.length || sec.removed.length || sec.changed.length) out.sections = sec;
+  for (const [k, ids] of [["+", sec.added], ["~", sec.changed], ["-", sec.removed]] as const)
+    for (const id of ids) out.summary.push(`${k} ${id.includes("/") ? "section item" : "section"}: ${itemLabel((k === "-" ? sa : sb).get(id))}`);
+
+  const pa = new Map((prev.pages || []).map((p) => [p.id, p])), pb = new Map((next.pages || []).map((p) => [p.id, p]));
+  const pg = { added: [...pb.keys()].filter((id) => !pa.has(id)), removed: [...pa.keys()].filter((id) => !pb.has(id)), changed: [...pb.keys()].filter((id) => pa.has(id) && !eq(pa.get(id), pb.get(id))) };
+  if (pg.added.length || pg.removed.length || pg.changed.length) out.pages = pg;
+  for (const [k, ids] of [["+", pg.added], ["~", pg.changed], ["-", pg.removed]] as const)
+    for (const id of ids) out.summary.push(`${k} page: ${((k === "-" ? pa : pb).get(id) as Page).title.en}`);
+
+  if (!eq(prev.layout || null, next.layout || null) && prev.layout) {
+    out.layout = { added: [], removed: [], changed: ["order"] };
+    out.summary.push("~ layout: section order or visibility");
+  }
 
   const ra = (prev.roles || []).map((r) => r.en);
   const rb = (next.roles || []).map((r) => r.en);

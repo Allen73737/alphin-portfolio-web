@@ -8,7 +8,7 @@ import type { Portfolio, Diff, BuildEvent } from "./types";
 
 export type { Portfolio, Diff, BuildEvent };
 export const BUNDLED = fallback as unknown as Portfolio;
-export type Source = "live" | "snapshot" | "bundled";
+export type Source = "live" | "snapshot" | "bundled" | "preview";
 export const apiBase = (import.meta.env.BASE_URL || "/").replace(/\/$/, "");
 
 let liveResumeUrl = "";
@@ -38,6 +38,10 @@ async function sha256Hex(buf: ArrayBuffer): Promise<string> {
 
 /* Fetch current live portfolio from Back4App, falling back to snapshot or bundle */
 export async function fetchPortfolio(): Promise<{ data: Portfolio; source: Source }> {
+  if (isPreviewMode()) {
+    const draft = readPreview();
+    if (draft) return { data: draft, source: "preview" };
+  }
   if (parseReady) {
     try {
       const st = await new Parse.Query("PortfolioState").equalTo("key", "live").first();
@@ -160,7 +164,11 @@ async function saveNewVersion(
   return doc;
 }
 
-export async function publishResumeFile(file: File, onEvent: (ev: BuildEvent) => void, force = false) {
+/* a parsed resume waiting for the admin to review, preview and publish it */
+export type Prepared = { jobId: string; file: File; next: Portfolio; diff: Diff & { summary: string[] }; hash: string; engine: string; t0: number; prevResumeUrl: string };
+
+/* parse and validate only: nothing goes live until commitPrepared */
+export async function prepareResumeFile(file: File, onEvent: (ev: BuildEvent) => void, force = false): Promise<Prepared | null> {
   if (!parseReady) throw new Error("Back4App is not configured");
   const jobId = Math.random().toString(36).slice(2, 10);
   const emit = onEvent;
@@ -185,7 +193,7 @@ export async function publishResumeFile(file: File, onEvent: (ev: BuildEvent) =>
     if (!force && st?.get("resumeHash") === hash && currentDoc?.meta?.version) {
       log("resume unchanged since the live version: nothing to rebuild");
       emit({ type: "build:skip", jobId, reason: "resume unchanged" });
-      return;
+      return null;
     }
 
     let raw: any;
@@ -209,7 +217,7 @@ export async function publishResumeFile(file: File, onEvent: (ev: BuildEvent) =>
 
     stage("validate", "Validating structure", 0.68);
     const next = normalizePortfolio(raw, currentDoc);
-    log(`${next.projects.length} projects · ${next.timeline.length} timeline entries · ${next.skills.length} skill domains · ${next.roles.length} roles`);
+    log(`${next.projects.length} projects · ${next.timeline.length} timeline entries · ${next.skills.length} skill domains · ${next.sections?.length ?? 0} extra sections · ${next.roles.length} roles`);
 
     stage("diff", "Comparing with the live site", 0.8);
     const d = diffPortfolio(currentDoc, next);
@@ -217,11 +225,24 @@ export async function publishResumeFile(file: File, onEvent: (ev: BuildEvent) =>
     if (!d.summary.length && !force) {
       log("content identical to the live version: no new version published");
       emit({ type: "build:skip", jobId, reason: "no content changes" });
-      return;
+      return null;
     }
+    return { jobId, file, next, diff: d, hash, engine, t0, prevResumeUrl: String(st?.get("resumeUrl") || "") };
+  } catch (err) {
+    const msg = err instanceof SyntaxError ? `invalid JSON: ${err.message}` : (err as Error).message;
+    log(`✕ ${msg}`);
+    emit({ type: "build:error", jobId, error: msg });
+    return null;
+  }
+}
 
-    stage("publish", "Uploading resume & publishing", 0.9);
-    let resumeUrl = String(st?.get("resumeUrl") || "");
+/* upload the resume file and make the prepared content live */
+export async function commitPrepared(prep: Prepared, onEvent: (ev: BuildEvent) => void) {
+  const { jobId, file, next, diff: d, hash, engine, t0 } = prep;
+  const log = (line: string) => onEvent({ type: "build:log", jobId, line });
+  try {
+    onEvent({ type: "build:stage", jobId, stage: "publish", label: "Uploading resume & publishing", progress: 0.9 });
+    let resumeUrl = prep.prevResumeUrl;
     try {
       const safeName = `${hash}-${file.name.replace(/[^\w.-]+/g, "_")}`;
       const parseFile = new Parse.File(safeName, file, file.type || "application/octet-stream");
@@ -230,14 +251,34 @@ export async function publishResumeFile(file: File, onEvent: (ev: BuildEvent) =>
     } catch {
       log("note: file upload skipped, portfolio JSON saved to Back4App");
     }
-
     const doc = await saveNewVersion(next, { source: file.name, engine, hash, resumeName: file.name, resumeUrl, diff: d });
     log(`version ${doc.meta.version} is live · built in ${((Date.now() - t0) / 1000).toFixed(1)} s`);
-    emit({ type: "build:done", jobId, version: doc.meta.version!, diff: d });
+    onEvent({ type: "build:done", jobId, version: doc.meta.version!, diff: d });
   } catch (err) {
-    const msg = err instanceof SyntaxError ? `invalid JSON: ${err.message}` : (err as Error).message;
+    const msg = (err as Error).message;
     log(`✕ ${msg}`);
-    emit({ type: "build:error", jobId, error: msg });
+    onEvent({ type: "build:error", jobId, error: msg });
+  }
+}
+
+export async function publishResumeFile(file: File, onEvent: (ev: BuildEvent) => void, force = false) {
+  const prep = await prepareResumeFile(file, onEvent, force);
+  if (prep) await commitPrepared(prep, onEvent);
+}
+
+/* ─── draft preview: the admin sees unpublished content on the real site ─── */
+const PREVIEW_KEY = "portfolio-preview-draft";
+export const isPreviewMode = () => typeof location !== "undefined" && new URLSearchParams(location.search).has("preview");
+export function openPreview(draft: Portfolio, path = "") {
+  try { localStorage.setItem(PREVIEW_KEY, JSON.stringify(draft)); } catch { throw new Error("this browser blocks storage, so a preview can't be opened"); }
+  window.open(`${apiBase}/${path.replace(/^\//, "")}?preview=1`, "portfolio-preview");
+}
+function readPreview(): Portfolio | null {
+  try {
+    const d = JSON.parse(localStorage.getItem(PREVIEW_KEY) || "null");
+    return isPortfolio(d) ? normalizePortfolio(d, d) : null;
+  } catch {
+    return null;
   }
 }
 
@@ -252,16 +293,16 @@ export async function rebuildStoredResume(onEvent: (ev: BuildEvent) => void) {
   return publishResumeFile(file, onEvent, true);
 }
 
-export async function publishManualPortfolio(raw: unknown, onEvent: (ev: BuildEvent) => void) {
+export async function publishManualPortfolio(raw: unknown, onEvent: (ev: BuildEvent) => void, source = "studio edit") {
   const jobId = Math.random().toString(36).slice(2, 10);
-  onEvent({ type: "build:start", jobId, source: "studio edit" });
+  onEvent({ type: "build:start", jobId, source });
   try {
     const { currentDoc } = await getLiveState();
     onEvent({ type: "build:stage", jobId, stage: "validate", label: "Validating JSON", progress: 0.5 });
     const next = normalizePortfolio(raw, currentDoc);
     const d = diffPortfolio(currentDoc, next);
     onEvent({ type: "build:stage", jobId, stage: "publish", label: "Publishing", progress: 0.88 });
-    const doc = await saveNewVersion(next, { source: "studio edit", engine: "manual", diff: d });
+    const doc = await saveNewVersion(next, { source, engine: "manual", diff: d });
     onEvent({ type: "build:log", jobId, line: `version ${doc.meta.version} is live` });
     onEvent({ type: "build:done", jobId, version: doc.meta.version!, diff: d });
   } catch (err) {

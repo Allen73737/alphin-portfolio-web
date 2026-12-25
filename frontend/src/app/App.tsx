@@ -2,14 +2,16 @@ import { useState, useEffect, useCallback, useRef, lazy, Suspense, Fragment } fr
 import { AnimatePresence, MotionConfig } from "motion/react";
 import Lenis from "lenis";
 import { Preloader3D, RobotShowcase } from "@/app/components/robot3d/robots";
-import { useLowPowerMode, lenisRef, scrollToTarget, SIMPLE, setSimpleFlag, PROFILE, setContent, getContent, CONTENT_VERSION, setBackendLive, usePerfLite, startFrameMonitor } from "./lib";
+import { useLowPowerMode, lenisRef, scrollToTarget, SIMPLE, setSimpleFlag, PROFILE, setContent, getContent, CONTENT_VERSION, setBackendLive, usePerfLite, startFrameMonitor, PAGES, pageSections } from "./lib";
 
 /* smooth scrolling owns the scroll position: the browser restoring an old
    offset on reload made Lenis glide down the page on its own */
 if(typeof history!=="undefined"&&"scrollRestoration" in history)history.scrollRestoration="manual";
-import { fetchPortfolio, subscribeBuilds, lastSeenVersion, markSeen, type Source, type Diff, type Portfolio } from "./portfolio/store";
+import { fetchPortfolio, subscribeBuilds, lastSeenVersion, markSeen, isPreviewMode, type Source, type Diff, type Portfolio } from "./portfolio/store";
+import { CustomSection } from "./components/custom-section";
+import { PageView } from "./components/page-view";
 import { parseReady } from "./portfolio/parseClient";
-import { SelfBuild, replayScript, type BuildRun } from "./components/builder";
+import { SelfBuild, replayRun, replayScript, type BuildRun } from "./components/builder";
 import { useLang, t } from "./i18n";
 import { initAnalytics, track } from "./services";
 import { SITE } from "./config";
@@ -45,8 +47,12 @@ function applyMeta() {
   document.documentElement.lang=t("en","de");
 }
 
+const BASE=(import.meta.env.BASE_URL||"/").replace(/\/$/,"");
+const pageFromPath=()=>location.pathname.slice(BASE.length).match(/^\/p\/([a-z0-9-]+)\/?$/)?.[1]||"";
+
 /* ─── APP ────────────────────────────────────────────────────────── */
 export default function App() {
+  const [preview]=useState(isPreviewMode);
   const [returning] = useState(()=>{try{return sessionStorage.getItem("portfolio-restore-scroll")==="1";}catch{return false;}});
   const [loading,setLoading]=useState(()=>!SIMPLE&&!returning),[ready,setReady]=useState(()=>SIMPLE||returning);
   const [transitioning,setTransitioning]=useState(false);
@@ -113,8 +119,8 @@ export default function App() {
     const timers=replayScript(replayOf,runRef.current?.diff).map(s=>setTimeout(()=>setRun(r=>r&&r.id===runId?s.patch(r):r),s.at));
     return()=>timers.forEach(clearTimeout);
   },[runId,replayOf]);
-  // live builds from the backend
-  useEffect(()=>subscribeBuilds(ev=>{
+  // live builds from the backend (not while previewing a draft: live content would replace it)
+  useEffect(()=>preview?undefined:subscribeBuilds(ev=>{
     if(ev.type==="hello"){
       setSource("live");setBackendLive(true);
       if(knownVersion.current===null){helloVersion.current=ev.version??0;return;}
@@ -150,7 +156,26 @@ export default function App() {
     setTimeout(()=>setRun(null),750);
   },[apply]);
   const closeRun=useCallback(()=>setRun(null),[]);
-  useEffect(()=>{applyMeta();},[lang,rev]);
+  /* ── pages at /p/<id> ── */
+  const [pageId,setPageId]=useState(pageFromPath);
+  const pageRef=useRef(pageId);pageRef.current=pageId;
+  const pendingHash=useRef("");
+  useEffect(()=>{
+    const onPop=()=>{setPageId(pageFromPath());scrollToTarget(0,true);};
+    window.addEventListener("popstate",onPop);
+    return()=>window.removeEventListener("popstate",onPop);
+  },[]);
+  // arriving home from a page with a section link (#about): scroll there once the sections are mounted
+  useEffect(()=>{
+    if(pageId||!pendingHash.current)return;
+    const hash=pendingHash.current;pendingHash.current="";
+    requestAnimationFrame(()=>{const el=document.querySelector(hash) as HTMLElement|null;if(el)scrollToTarget(el,true);});
+  },[pageId]);
+  useEffect(()=>{
+    applyMeta();
+    const page=PAGES.find(p=>p.id===pageId);
+    if(page)document.title=`${page.title} — ${PROFILE.name}`;
+  },[lang,rev,pageId]);
   useEffect(()=>{
     initAnalytics();
     const w=window as Window&{requestIdleCallback?:(cb:()=>void)=>number};
@@ -199,12 +224,33 @@ export default function App() {
   },[anyOverlay]);
   // Intercept anchor clicks for robotic transition
   useEffect(()=>{
+    const go=(path:string,label:string,then:()=>void)=>{
+      history.pushState(null,"",`${path}${location.search}`); // keeps ?preview=1 while previewing
+      if(SIMPLE){then();return;}
+      setTransitionTone("white");setTransitionLabel(label);setTransitioning(true);
+      setTimeout(then,220);
+    };
     const fn=(e:MouseEvent)=>{
+      if(e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
+      // links to pages open in place, behind the same robotic wipe as section links
+      const pageLink=(e.target as HTMLElement).closest(`a[href^='${BASE}/p/']`) as HTMLAnchorElement|null;
+      if(pageLink&&!pageLink.target){
+        const id=pageLink.getAttribute("href")!.slice(BASE.length+3).replace(/[/?#].*$/,"");
+        e.preventDefault();
+        go(`${BASE}/p/${id}`,PAGES.find(p=>p.id===id)?.title||"page",()=>{setPageId(id);scrollToTarget(0,true);});
+        return;
+      }
       const a=(e.target as HTMLElement).closest("a[href^='#']");
       if(!a)return;
       const href=a.getAttribute("href");
       if(!href||href==="#")return;
       e.preventDefault();
+      // on a page, section links lead home first
+      if(pageRef.current){
+        pendingHash.current=href;
+        go(`${BASE}/`,href.slice(1),()=>setPageId(""));
+        return;
+      }
       const target=document.querySelector(href) as HTMLElement|null;
       // simple mode: plain smooth scroll, no robotic wipe
       if(SIMPLE){if(target)scrollToTarget(target);return;}
@@ -304,19 +350,15 @@ export default function App() {
       <Nav onHireClick={openHire} onRecruiterClick={openRecruiter} simple={simple} onToggleSimple={()=>setSimple(s=>!s)}/>
       {!simple&&<RobotBuddy/>}
       <main style={{position:"relative"}}>
+        {pageId?<PageView key={pageId} id={pageId}/>:<>
         <Hero ready={ready} lowPower={lowPower} onViewCV={openCV}/>
         <Ticker/>
-        {/* The former featured case-study route was removed; work now flows directly into the lab. */}
-        <WorkSection/>
-        {!SIMPLE&&<KinematicsLab/>}
-        <Statement/>
-        {!simple&&<RobotShowcase lowPower={lowPower}/>}
-        <About/>
-        <Timeline/>
-        <Skills/>
-        <SystemsLab/>
-        <Contact/>
+        {/* sections in the order and visibility set in the Studio */}
+        {pageSections(simple).map(id=>id.startsWith("custom:")?<CustomSection key={id} id={id.slice(7)}/>:
+          <Fragment key={id}>{({work:<WorkSection/>,lab:<KinematicsLab/>,statement:<Statement/>,anatomy:<RobotShowcase lowPower={lowPower}/>,about:<About/>,experience:<Timeline/>,skills:<Skills/>,systems:<SystemsLab/>,contact:<Contact/>} as Record<string,React.ReactNode>)[id]}</Fragment>)}
+        </>}
       </main>
+      {preview&&<div role="status" className="pointer-events-none fixed left-1/2 top-[72px] z-[70] -translate-x-1/2 whitespace-nowrap border border-amber-300/60 bg-black/90 px-3 py-1.5 text-amber-100 md:top-[76px] md:px-4 md:py-2" style={{fontFamily:"'DM Mono', monospace",fontSize:"11.5px",letterSpacing:"0.12em"}}>{t("PREVIEW · NOT PUBLISHED","VORSCHAU · NICHT VERÖFFENTLICHT")}</div>}
       <Footer/>
       </Fragment>
     </div>

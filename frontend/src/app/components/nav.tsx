@@ -15,7 +15,7 @@ import alphinCVPage2 from "@/imports/AlphinFrancis-page-2.png";
 import { type V3, type Face, type Cam, m3T, m3Ry, m3Rx, m3Rz, m3Mul, m3P, v3Sub, v3Dot, v3Norm, addBox, addCyl, makeCam, proj, runCanvas } from "@/app/components/robot3d/engine";
 import { Preloader3D, RobotShowcase, RobotHeadCompanion } from "@/app/components/robot3d/robots";
 
-import { BG, MN, PROFILE, mailHref } from "../lib";
+import { BG, MN, PROFILE, mailHref, pageSections, EXTRA_SECTIONS, PAGES, pageHref } from "../lib";
 import { GearDecor, HUDCorners, CircuitBg } from "./fx";
 import { About, Skills } from "./sections";
 import { Contact } from "./contact";
@@ -107,7 +107,13 @@ export function Nav({onHireClick,onRecruiterClick,simple,onToggleSimple}:{onHire
   const lm=lightMode;
   const lCol=lm?"#0a0a0a":"#fff";
   const bg=scrolled?(lm?"rgba(236,232,225,0.97)":"rgba(5,5,5,0.96)"):"rgba(0,0,0,0)";
-  const links:[string,string][]=[["work",t("Work","Projekte")],...(!simple?[["lab",t("Lab","Labor")] as [string,string]]:[]),["about",t("About","Über mich")],["skills","Skills"],["contact",t("Contact","Kontakt")]];
+  // follows the Studio's section order and visibility
+  const NAMES:Record<string,string>={work:t("Work","Projekte"),lab:t("Lab","Labor"),about:t("About","Über mich"),skills:"Skills",contact:t("Contact","Kontakt")};
+  const links:[string,string][]=pageSections(simple).filter(id=>NAMES[id]).map(id=>[id,NAMES[id]]);
+  // the phone menu has room for extra sections and pages too
+  const menuLinks:[string,string,string][]=[...links.map(([id,n])=>[id,n,`#${id}`] as [string,string,string]),
+    ...pageSections(simple).filter(id=>id.startsWith("custom:")).map(id=>{const s=EXTRA_SECTIONS.find(x=>`custom:${x.id}`===id)!;return [`s-${s.id}`,s.title,`#s-${s.id}`] as [string,string,string];}),
+    ...PAGES.map(p=>[`p-${p.id}`,p.title,pageHref(p.id)] as [string,string,string])];
 
   /* CTA button style — solid/filled (inverted from page) */
   const ctaBg=lm?"#0a0a0a":"#fff";
@@ -278,8 +284,8 @@ export function Nav({onHireClick,onRecruiterClick,simple,onToggleSimple}:{onHire
             <div style={{fontFamily:MN,fontSize:"11px",color:"rgba(255,255,255,0.71)",letterSpacing:"0.3em",marginBottom:4}}>
               SYS ▸ NAVIGATE
             </div>
-            {links.map((n,i)=>(
-              <motion.a key={n[0]} href={`#${n[0]}`}
+            {menuLinks.map((n,i)=>(
+              <motion.a key={n[0]} href={n[2]}
                 initial={{x:-60,opacity:0}} animate={{x:0,opacity:1}}
                 transition={{delay:i*0.06,ease:[0.22,1,0.36,1]}}
                 onClick={()=>setOpen(false)}
@@ -288,7 +294,7 @@ export function Nav({onHireClick,onRecruiterClick,simple,onToggleSimple}:{onHire
                   {String(i+1).padStart(2,"0")}
                 </span>
                 <span style={{fontFamily:BG,fontWeight:900,
-                  fontSize:"clamp(2.05rem,8.5vw,3.8rem)",
+                  fontSize:"clamp(2.05rem,8.5vw,3.8rem)",overflowWrap:"anywhere",
                   color:activeSection===n[0]?"#fff":"rgba(255,255,255,0.82)",letterSpacing:"-0.045em",lineHeight:0.9}}>
                   {n[1]}
                 </span>

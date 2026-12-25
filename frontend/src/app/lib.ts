@@ -111,7 +111,7 @@ export function scrollToTarget(target:HTMLElement|number,immediate=false) {
 let CONTENT:Portfolio=BUNDLED;
 const tr=(v:{en:string;de:string})=>t(v.en,v.de||v.en);
 /* project image themes the resume builder can choose from (Unsplash photo ids) */
-const VISUAL_IMG:Record<string,string>={
+export const VISUAL_IMG:Record<string,string>={
   "manipulator":"1485827404703-89b55fcc595e","circuit":"1518770660439-4636190af475","mobile-robot":"1563770660941-10051e90e70e",
   "ai":"1555255707-c07966088b7b","vehicle":"1519003722824-194d4455a60c","lab":"1485827404703-89b55fcc595e",
   "vision":"1518770660439-4636190af475","code":"1555255707-c07966088b7b",
@@ -126,6 +126,10 @@ const buildFromContent=()=>({
   about:{ statement:CONTENT.about.statement.map(tr), lede:tr(CONTENT.about.lede), paragraphs:CONTENT.about.paragraphs.map(tr),
     stats:CONTENT.about.stats.map(s=>({to:s.value,suf:tr(s.suffix),l:tr(s.label)})),
     languages:CONTENT.about.languages.map(l=>({l:tr(l.name),code:l.code,level:l.level,pct:l.pct})) },
+  sections:(CONTENT.sections||[]).map(s=>({ id:s.id, title:tr(s.title), kicker:tr(s.kicker), style:s.style,
+    items:s.items.map(x=>({ id:x.id, title:tr(x.title), subtitle:tr(x.subtitle), date:tr(x.date), desc:tr(x.desc), url:x.url, tags:x.tags.map(tr) })) })),
+  pages:(CONTENT.pages||[]).filter(p=>p.published).map(p=>({ id:p.id, title:tr(p.title), kicker:tr(p.kicker), summary:tr(p.summary), body:tr(p.body), img:p.cover?VISUAL_IMG[p.cover]:"", projectId:p.projectId })),
+  layout:CONTENT.layout||{order:[],hidden:[]},
 });
 type Built=ReturnType<typeof buildFromContent>;
 let BUILT:Built=buildFromContent();
@@ -136,14 +140,35 @@ export let TIMELINE=BUILT.timeline;
 export let AUTOMATION_PHASES=BUILT.phases;
 export let PROFILE=BUILT.profile;
 export let ABOUT=BUILT.about;
+export let EXTRA_SECTIONS=BUILT.sections;
+export let PAGES=BUILT.pages;
 /* version of the content on screen, and what its build changed */
 export let CONTENT_VERSION=CONTENT.meta?.version??0;
 export let CHANGES:Diff={};
 const rebuild=()=>{
   BUILT=buildFromContent();
   ROLES=BUILT.roles;PROJECTS=BUILT.projects;SKILLS_DOMAINS=BUILT.skills;TIMELINE=BUILT.timeline;
-  AUTOMATION_PHASES=BUILT.phases;PROFILE=BUILT.profile;ABOUT=BUILT.about;
+  AUTOMATION_PHASES=BUILT.phases;PROFILE=BUILT.profile;ABOUT=BUILT.about;EXTRA_SECTIONS=BUILT.sections;PAGES=BUILT.pages;
 };
+
+/* ─── LAYOUT — section order and visibility set in the Studio ─── */
+const DEFAULT_ORDER=["work","lab","statement","anatomy","about","experience","skills","systems","contact"];
+/* the 3D lab and the robot anatomy need the full experience; simple mode leaves them out */
+const NEEDS_FULL=new Set(["lab","anatomy"]);
+/* sections on the page right now, in order */
+export function pageSections(simple=SIMPLE){
+  const {order,hidden}=BUILT.layout;
+  const ids=(order.length?order:DEFAULT_ORDER).filter(id=>!hidden.includes(id)&&!(simple&&NEEDS_FULL.has(id)));
+  return ids.filter(id=>!id.startsWith("custom:")||EXTRA_SECTIONS.some(s=>`custom:${s.id}`===id));
+}
+/* "01", "02"… for the numbered sections, following the admin's order (interludes like the lab aren't numbered) */
+export function sectionNo(id:string){
+  const numbered=pageSections().filter(s=>!["lab","statement","anatomy"].includes(s));
+  return String(Math.max(1,numbered.indexOf(id)+1)).padStart(2,"0");
+}
+export const isShown=(id:string)=>pageSections().includes(id);
+export const pageHref=(id:string)=>`${(import.meta.env.BASE_URL||"/").replace(/\/$/,"")}/p/${id}`;
+export const pageForProject=(projectId:string)=>PAGES.find(p=>p.projectId===projectId);
 onLang(rebuild);
 /* swap in new content; the App re-mounts the page so every section re-renders */
 export function setContent(next:Portfolio,changes:Diff={}){
@@ -151,7 +176,7 @@ export function setContent(next:Portfolio,changes:Diff={}){
 }
 export const getContent=()=>CONTENT;
 /* "new" / "updated" marker for an item touched by the latest build */
-export function changeOf(section:"projects"|"timeline"|"skills"|"phases",id:string):"new"|"updated"|null{
+export function changeOf(section:"projects"|"timeline"|"skills"|"phases"|"sections"|"pages",id:string):"new"|"updated"|null{
   const c=CHANGES[section];
   if(!c)return null;
   if(c.added.includes(id))return "new";

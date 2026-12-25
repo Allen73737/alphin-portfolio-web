@@ -52,9 +52,18 @@ This portfolio combines an industrial monochrome design system with real-time 3D
 Portfolio content lives as a structured JSON document built directly from uploaded resumes — **100% client-side at zero AI cost**:
 
 1. **Upload Resume in `/studio`:** Upload `.pdf`, `.txt`, `.md`, or `.json` files in the **Resume** tab (accessible via the footer **ADMIN STUDIO** link, with automatic scroll restoration when clicking **OPEN SITE**).
-2. **Client-Side Text + OCR Extraction (`resumeParser.ts`):** Uses `pdfjs-dist` for selectable text PDFs and falls back automatically to `tesseract.js` OCR for scanned or image-only PDFs, extracting profile info, roles, projects, timeline entries, categorized skills, stats, and languages.
-3. **Validate, Diff & Version:** Validates structure against `validate.ts`, computes per-item changes (`NEW` / `UPDATED` tags), and publishes versioned builds to Back4App (`PortfolioVersion` + `back4app/cloud/main.js`). Any prior version can be inspected or restored inside `/studio`.
-4. **Offline Fallbacks:** If Back4App is unavailable, the frontend falls back to `frontend/public/portfolio.json` and then `frontend/src/app/portfolio/default.json`.
+2. **Client-Side Text + OCR Extraction (`resumeParser.ts`):** Uses `pdfjs-dist` for selectable text PDFs and falls back automatically to `tesseract.js` OCR for scanned or image-only PDFs, extracting profile info, roles, projects, timeline entries, categorized skills, stats, and languages. Extra headings (Certifications, Awards, Publications, Courses, Volunteering, Interests…) become their own sections; References are never published.
+3. **Review before publishing:** After parsing, the Studio shows what changed. **Preview on site** opens the real site with the draft (marked *Preview · not published*); **Publish** makes it live, **Discard** drops it.
+4. **Validate, Diff & Version:** Validates structure against `validate.ts`, computes per-item changes (`NEW` / `UPDATED` tags), and publishes versioned builds to Back4App (`PortfolioVersion` + `back4app/cloud/main.js`). Any prior version can be inspected or restored inside `/studio`.
+5. **Offline Fallbacks:** If Back4App is unavailable, the frontend falls back to `frontend/public/portfolio.json` and then `frontend/src/app/portfolio/default.json`.
+
+### Site Builder (no code)
+
+The **Site Builder** tab in `/studio` edits the site's structure; changes stay a draft (with Preview) until published, and every open page rebuilds itself when they go live.
+
+- **Layout:** drag sections into any order and switch them on or off. Section numbers (`01 /`, `02 /`…), the menu and the footer follow automatically. Hero and footer stay first and last.
+- **Extra sections:** add or edit any section (title, label, items with issuer, date, description, link, tags) in one of three styles that reuse the site's design: **Cards**, **List** or **Timeline**. Sections made from the resume refresh their items on each upload but keep the title and style set here.
+- **Pages:** standalone pages at `/p/<address>` (case studies, longer stories) with a title, summary, body (blank line = paragraph, `## ` heading, `- ` bullet), cover image, and an optional linked project, whose card then shows a **Case study** button. Drafts stay hidden until published; published pages appear in the phone menu and the footer.
 
 ---
 

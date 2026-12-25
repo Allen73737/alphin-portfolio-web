@@ -9,13 +9,17 @@ import {
   BUNDLED,
   getLiveState,
   publishManualPortfolio,
-  publishResumeFile,
+  prepareResumeFile,
+  commitPrepared,
+  openPreview,
+  type Prepared,
   rebuildStoredResume,
   restorePortfolioVersion,
   type BuildEvent,
   type Portfolio,
 } from "../portfolio/store";
 import { Inbox, useInbox } from "./Inbox";
+import { SiteBuilder } from "./SiteBuilder";
 import defaultResumePdf from "@/imports/AlphinFrancis.pdf";
 
 const BG = "'Bricolage Grotesque', sans-serif", MN = "'DM Mono', monospace", BODY = "'Inter', system-ui, sans-serif";
@@ -38,7 +42,9 @@ export default function Studio() {
   const [versions, setVersions] = useState<any[]>([]);
   const [currentDoc, setCurrentDoc] = useState<Portfolio>(BUNDLED);
 
-  const [tab, setTab] = useState<"inbox" | "resume">("inbox");
+  const [tab, setTab] = useState<"inbox" | "resume" | "site">("inbox");
+  // a parsed resume waiting for review: nothing is live until the admin publishes it
+  const [pending, setPending] = useState<Prepared | null>(null);
   const [job, setJob] = useState<Job | null>(null);
   const [notice, setNotice] = useState<{ tone: "ok" | "err"; text: string } | null>(null);
   const [drag, setDrag] = useState(false);
@@ -148,7 +154,21 @@ export default function Studio() {
 
   const upload = async (file: File) => {
     flash("ok", `${file.name} selected: parsing in browser…`);
-    await publishResumeFile(file, handleBuildEvent);
+    setPending(null);
+    const prep = await prepareResumeFile(file, handleBuildEvent);
+    if (prep) {
+      setPending(prep);
+      setJob((j) => (j && j.id === prep.jobId ? { ...j, progress: 0.85, stage: "ready for review" } : j));
+    }
+  };
+  const publishPending = async () => {
+    if (!pending) return;
+    const p = pending;
+    setPending(null);
+    await commitPrepared(p, handleBuildEvent);
+  };
+  const preview = (doc: Portfolio, path = "") => {
+    try { openPreview({ ...doc, meta: undefined }, path); } catch (e) { flash("err", (e as Error).message); }
   };
 
   const openEditor = () => {
@@ -243,9 +263,9 @@ export default function Studio() {
         {isAdmin && <>
         {/* tabs */}
         <div className="mt-8 flex gap-2">
-          {(["inbox", "resume"] as const).map((k) => (
+          {(["inbox", "resume", "site"] as const).map((k) => (
             <button key={k} onClick={() => setTab(k)} aria-pressed={tab === k} className={`flex items-center gap-2.5 px-6 py-3 ${tab === k ? "bg-white text-black" : "border border-white/25 hover:border-white/60"}`} style={{ fontFamily: MN, fontSize: "13px", letterSpacing: "0.14em" }}>
-              {k === "inbox" ? "INBOX & CHAT" : "RESUME & BUILD"}
+              {k === "inbox" ? "INBOX & CHAT" : k === "resume" ? "RESUME & BUILD" : "SITE BUILDER"}
               {k === "inbox" && inbox.attention > 0 && <span className="rounded-full bg-emerald-300 px-2 py-0.5 text-black" style={{ letterSpacing: 0 }}>{inbox.attention}</span>}
             </button>
           ))}
@@ -270,10 +290,42 @@ export default function Studio() {
 
         {tab === "inbox" && <Inbox inbox={inbox} onError={(text) => flash("err", text)} />}
 
+        {tab === "site" && (
+          <SiteBuilder doc={currentDoc} busy={job?.status === "running"} onPreview={preview}
+            onPublish={async (next) => { await publishManualPortfolio(next, handleBuildEvent, "site builder"); flash("ok", "published: every open page is rebuilding"); }} />
+        )}
+
         {tab === "resume" && <>
         <div className="mt-8 border border-emerald-300/30 bg-emerald-300/5 p-5" style={{ fontSize: "15.5px", lineHeight: 1.7 }}>
           <strong>100% Serverless Mode (Back4App + Browser PDF/OCR).</strong> PDF, scanned/image PDF (OCR), TXT, Markdown, and JSON resumes are parsed directly in your browser and saved to Back4App.
         </div>
+
+        {/* review a parsed resume before it goes live */}
+        <AnimatePresence>
+          {pending && (
+            <motion.div initial={{ opacity: 0, y: -12, height: 0 }} animate={{ opacity: 1, y: 0, height: "auto" }} exit={{ opacity: 0, y: -12, height: 0 }} transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }} className="overflow-hidden">
+              <div className="mt-8 border border-amber-300/50 bg-amber-300/[0.06] p-5 md:p-6">
+                <div className="flex flex-wrap items-start justify-between gap-4">
+                  <div>
+                    <div style={label}>REVIEW BEFORE PUBLISHING</div>
+                    <div className="mt-2" style={{ fontFamily: BG, fontWeight: 800, fontSize: "1.5rem", letterSpacing: "-0.02em" }}>{pending.file.name}</div>
+                    <div className="mt-1" style={{ fontSize: "14.5px", color: "rgba(255,255,255,0.72)" }}>
+                      {pending.next.projects.length} projects · {pending.next.timeline.length} timeline entries · {pending.next.skills.length} skill domains · {pending.next.sections?.length ?? 0} extra sections
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <button className={btn} onClick={() => setPending(null)} style={{ fontFamily: MN, fontSize: "12.5px", letterSpacing: "0.14em" }}>DISCARD</button>
+                    <button className={btn} onClick={() => preview(pending.next)} style={{ fontFamily: MN, fontSize: "12.5px", letterSpacing: "0.14em" }}>PREVIEW ON SITE ↗</button>
+                    <motion.button whileTap={{ scale: 0.96 }} onClick={publishPending} className="bg-white px-5 py-2.5 text-black" style={{ fontFamily: MN, fontSize: "12.5px", letterSpacing: "0.14em" }}>PUBLISH</motion.button>
+                  </div>
+                </div>
+                <ul className="mt-4 max-h-56 overflow-y-auto border-t border-white/10 pt-3" style={{ fontFamily: MN, fontSize: "12.5px", lineHeight: 1.75 }}>
+                  {pending.diff.summary.map((l) => <li key={l} style={{ color: l.startsWith("+") ? "#9effc4" : l.startsWith("-") ? "#ff9e9e" : "#ffe39e" }}>{l}</li>)}
+                </ul>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         <div className="mt-8 grid gap-6 lg:grid-cols-[1fr_1.15fr]">
           {/* dropzone */}

@@ -33,11 +33,26 @@ export type Portfolio = {
   timeline: { id: string; period: L; role: L; org: L; detail: L; kind: "work" | "education" }[];
   skills: { id: string; label: L; score: number; items: string[] }[];
   phases: { id: string; title: L; meta: L; body: L }[];
+  /* extra sections: from resume headings (certifications, awards…) or made in the Studio */
+  sections?: CustomSection[];
+  /* standalone pages at /p/<id>, written in the Studio */
+  pages?: Page[];
+  /* section order and visibility, managed in the Studio */
+  layout?: Layout;
   meta?: { version?: number; builtAt?: string; source?: string; engine?: string; hash?: string; diff?: Diff };
 };
 
+export type SectionStyle = "cards" | "list" | "timeline";
+export type SectionItem = { id: string; title: L; subtitle: L; date: L; desc: L; url: string; tags: L[] };
+/* "resume" sections are rebuilt from each upload (keeping their style and title); "admin" ones are never touched by uploads */
+export type CustomSection = { id: string; source: "resume" | "admin"; title: L; kicker: L; style: SectionStyle; items: SectionItem[] };
+/* body: blank line = new paragraph, "## " = heading, "- " = bullet */
+export type Page = { id: string; title: L; kicker: L; summary: L; body: L; cover: Visual | ""; projectId: string; published: boolean };
+/* ids: built-in section keys (see BUILTIN_SECTIONS) or "custom:<section id>" */
+export type Layout = { order: string[]; hidden: string[] };
+
 /* per-section list of item ids that were added or changed in a build */
-export type SectionKey = "profile" | "roles" | "about" | "projects" | "timeline" | "skills" | "phases";
+export type SectionKey = "profile" | "roles" | "about" | "projects" | "timeline" | "skills" | "phases" | "sections" | "pages" | "layout";
 export type Diff = {
   [K in SectionKey]?: { added: string[]; removed: string[]; changed: string[] };
 } & { summary?: string[] };

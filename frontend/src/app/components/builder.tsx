@@ -37,18 +37,26 @@ const STAGES = [
 type Block = { key: string; label: string; span: number; mark: "new" | "updated" | null; tone?: "hero" | "light" };
 
 function blocksFor(p: Portfolio, diff?: Diff): Block[] {
-  const mark = (s: "projects" | "timeline" | "skills", id: string): Block["mark"] => {
+  const mark = (s: "projects" | "timeline" | "skills" | "sections" | "pages", id: string): Block["mark"] => {
     const c = diff?.[s];
     return c?.added.includes(id) ? "new" : c?.changed.includes(id) ? "updated" : null;
   };
   const tr = (v: { en: string; de: string }) => t(v.en, v.de || v.en);
+  // the blueprint follows the admin's section order; hidden sections aren't drawn
+  const order = (p.layout?.order.length ? p.layout.order : ["work", "about", "experience", "skills", "contact"]).filter((id) => !p.layout?.hidden.includes(id));
+  const per: Record<string, () => Block[]> = {
+    work: () => p.projects.map((x) => ({ key: `p-${x.id}`, label: tr(x.short).toUpperCase(), span: p.projects.length % 2 && x === p.projects[p.projects.length - 1] ? 6 : 3, mark: mark("projects", x.id) })),
+    about: () => [{ key: "about", label: t("ABOUT", "ÜBER MICH"), span: 6, mark: diff?.about ? "updated" : null, tone: "light" }],
+    experience: () => p.timeline.map((x) => ({ key: `t-${x.id}`, label: tr(x.org).split("·")[0].trim().toUpperCase(), span: 2, mark: mark("timeline", x.id) })),
+    skills: () => p.skills.map((x) => ({ key: `s-${x.id}`, label: tr(x.label).toUpperCase(), span: Math.max(1, Math.floor(6 / p.skills.length)), mark: mark("skills", x.id) })),
+    contact: () => [{ key: "contact", label: t("CONTACT", "KONTAKT"), span: 6, mark: null, tone: "light" }],
+  };
+  for (const s of p.sections || []) per[`custom:${s.id}`] = () => [{ key: `x-${s.id}`, label: tr(s.title).toUpperCase(), span: 6, mark: mark("sections", s.id) || (s.items.some((x) => mark("sections", `${s.id}/${x.id}`)) ? "updated" : null) }];
+  const pages = (p.pages || []).filter((x) => x.published).map((x) => ({ key: `pg-${x.id}`, label: `/${x.id}`.toUpperCase(), span: 2, mark: mark("pages", x.id) }));
   return [
     { key: "hero", label: p.profile.name.toUpperCase(), span: 6, mark: diff?.profile || diff?.roles ? "updated" : null, tone: "hero" },
-    ...p.projects.map((x) => ({ key: `p-${x.id}`, label: tr(x.short).toUpperCase(), span: p.projects.length % 2 && x === p.projects[p.projects.length - 1] ? 6 : 3, mark: mark("projects", x.id) })),
-    { key: "about", label: t("ABOUT", "ÜBER MICH"), span: 6, mark: diff?.about ? "updated" : null, tone: "light" },
-    ...p.timeline.map((x) => ({ key: `t-${x.id}`, label: tr(x.org).split("·")[0].trim().toUpperCase(), span: 2, mark: mark("timeline", x.id) })),
-    ...p.skills.map((x) => ({ key: `s-${x.id}`, label: tr(x.label).toUpperCase(), span: Math.max(1, Math.floor(6 / p.skills.length)), mark: mark("skills", x.id) })),
-    { key: "contact", label: t("CONTACT", "KONTAKT"), span: 6, mark: null, tone: "light" },
+    ...order.flatMap((id) => per[id]?.() ?? []),
+    ...pages,
   ];
 }
 
@@ -346,7 +354,7 @@ export function BuildBadge({ connected, source, onReplay, onOpenStudio }: { conn
 }
 
 /* small "NEW" / "UPDATED" tag on items the latest build touched */
-export function ChangeTag({ section, id, dark = true }: { section: "projects" | "timeline" | "skills" | "phases"; id: string; dark?: boolean }) {
+export function ChangeTag({ section, id, dark = true }: { section: "projects" | "timeline" | "skills" | "phases" | "sections" | "pages"; id: string; dark?: boolean }) {
   const c = changeOf(section, id);
   if (!c) return null;
   return (

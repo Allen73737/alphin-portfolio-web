@@ -15,7 +15,7 @@ import alphinCVPage2 from "@/imports/AlphinFrancis-page-2.png";
 import { type V3, type Face, type Cam, m3T, m3Ry, m3Rx, m3Rz, m3Mul, m3P, v3Sub, v3Dot, v3Norm, addBox, addCyl, makeCam, proj, runCanvas } from "@/app/components/robot3d/engine";
 import { Preloader3D, RobotShowcase, RobotHeadCompanion } from "@/app/components/robot3d/robots";
 
-import { BG, MN, BODY, BRD, LIGHT_BG, useMediaQuery, PROJECTS, SKILLS_DOMAINS, TIMELINE, AUTOMATION_PHASES, SIMPLE, PROFILE, ABOUT, mailHref, perf } from "../lib";
+import { BG, MN, BODY, BRD, LIGHT_BG, useMediaQuery, PROJECTS, SKILLS_DOMAINS, TIMELINE, AUTOMATION_PHASES, SIMPLE, PROFILE, ABOUT, mailHref, perf, sectionNo, pageForProject, pageHref } from "../lib";
 import { ChangeTag } from "./builder";
 import { GearDecor, TypeBot, WorkMiniCanvas, HUDFrame, CircuitBg, HexDotBg, SkillRadar, WordReveal, Counter, ScanReveal, useTilt } from "./fx";
 
@@ -75,7 +75,8 @@ export function WorkPanel({project,i,mobile=false}:{project:typeof PROJECTS[0];i
           <p className="mt-3.5 line-clamp-4 md:mt-6 md:line-clamp-none" style={{fontFamily:BODY,fontSize:mobile?"14px":"16.5px",color:"rgba(255,255,255,0.76)",lineHeight:mobile?1.65:1.85,maxWidth:"58ch"}}>{project.desc}</p>
           <div className="mt-4 flex flex-wrap items-center gap-1.5 md:mt-6 md:gap-2">
             {project.tags.map(tag=><span key={tag} className="border border-white/15 bg-black/30 px-2.5 py-1 transition-colors duration-300 group-hover:border-white/30 md:px-3 md:py-1.5" style={{fontFamily:MN,fontSize:mobile?"11px":"12.5px",color:"rgba(255,255,255,0.75)",letterSpacing:"0.08em"}}>{tag}</span>)}
-            <a href="#contact" className="ml-auto flex h-10 w-10 items-center justify-center rounded-full border border-white/30 transition-all duration-300 hover:rotate-45 hover:bg-white hover:text-black md:h-11 md:w-11" aria-label={`Discuss ${project.title}`}><ArrowUpRight size={15}/></a>
+            {pageForProject(project.id)&&<a href={pageHref(pageForProject(project.id)!.id)} data-cur="READ" className="ml-auto flex h-10 items-center gap-2 rounded-full bg-white px-4 text-black transition-transform duration-300 hover:scale-[1.04] md:h-11 md:px-5" style={{fontFamily:MN,fontSize:"12px",letterSpacing:"0.12em",textDecoration:"none"}}>{t("CASE STUDY","FALLSTUDIE")}<ArrowUpRight size={14}/></a>}
+            <a href="#contact" className={`${pageForProject(project.id)?"":"ml-auto "}flex h-10 w-10 items-center justify-center rounded-full border border-white/30 transition-all duration-300 hover:rotate-45 hover:bg-white hover:text-black md:h-11 md:w-11`} aria-label={`Discuss ${project.title}`}><ArrowUpRight size={15}/></a>
           </div>
         </div>
       </div>
@@ -179,7 +180,7 @@ export function WorkCarousel() {
       <CircuitBg opacity={0.02}/>
       <div className="relative mb-6 flex items-end justify-between gap-4 px-5 md:mb-8 md:px-10">
         <div>
-          <TypeBot text={t("01 / SELECTED PROJECTS","01 / AUSGEWÄHLTE PROJEKTE")} speed={24} style={{fontFamily:MN,fontSize:"12.5px",color:"rgba(255,255,255,0.7)",letterSpacing:"0.24em"}}/>
+          <TypeBot text={`${sectionNo("work")} / ${t("SELECTED PROJECTS","AUSGEWÄHLTE PROJEKTE")}`} speed={24} style={{fontFamily:MN,fontSize:"12.5px",color:"rgba(255,255,255,0.7)",letterSpacing:"0.24em"}}/>
           <p className="mt-2.5 flex items-center gap-2" style={{fontFamily:MN,fontSize:"11.5px",color:"rgba(255,255,255,0.72)",letterSpacing:"0.12em"}}>
             {t("HORIZONTAL SWIPE · 01–05","HORIZONTAL WISCHEN · 01–05")} <motion.span animate={{x:[0,6,0]}} transition={{duration:1.4,repeat:Infinity,ease:"easeInOut"}}>→</motion.span>
           </p>
@@ -239,7 +240,7 @@ export function WorkTrack() {
         <div className="sticky top-0 h-[100svh] overflow-hidden border-y" style={{borderColor:BRD}}>
           <CircuitBg opacity={0.02}/><HUDFrame label="01_SELECTED_WORK" sublabel="DIRECT_SCROLL_MAPPING · NO_SPRING_LAG"/>
           <div className="absolute left-5 right-5 top-20 z-20 flex items-center justify-between md:left-14 md:right-14 md:top-7">
-            <TypeBot text={t("01 / SELECTED PROJECTS","01 / AUSGEWÄHLTE PROJEKTE")} speed={24} style={{fontFamily:MN,fontSize:"clamp(11px,2.8vw,12.5px)",color:"rgba(255,255,255,0.7)",letterSpacing:"0.22em"}}/>
+            <TypeBot text={`${sectionNo("work")} / ${t("SELECTED PROJECTS","AUSGEWÄHLTE PROJEKTE")}`} speed={24} style={{fontFamily:MN,fontSize:"clamp(11px,2.8vw,12.5px)",color:"rgba(255,255,255,0.7)",letterSpacing:"0.22em"}}/>
             <span style={{fontFamily:MN,fontSize:"clamp(11px,2.8vw,12.5px)",color:"rgba(255,255,255,0.68)",letterSpacing:"0.12em"}}>SCROLL ↓ / TRACK →</span>
           </div>
           <motion.div className="flex h-full items-center gap-[4vw] px-[8vw] pb-12 pt-28 will-change-transform md:gap-[2vw] md:pb-8 md:pt-24" style={{x}}>
@@ -458,11 +459,11 @@ export function About() {
       <GearDecor size={250} teeth={20} speed={44} opacity={0.05} dark={false} x="76%" y="5%"/>
       <GearDecor size={130} teeth={12} speed={28} opacity={0.044} dark={false} x="-2%" y="66%" reverse/>
       <motion.div style={{y:numY}} className="absolute right-0 top-0 pointer-events-none select-none overflow-hidden" aria-hidden>
-        <span style={{fontFamily:BG,fontWeight:900,fontSize:"clamp(12rem,30vw,26rem)",color:"rgba(0,0,0,0.036)",lineHeight:1,letterSpacing:"-0.055em"}}>02</span>
+        <span style={{fontFamily:BG,fontWeight:900,fontSize:"clamp(12rem,30vw,26rem)",color:"rgba(0,0,0,0.036)",lineHeight:1,letterSpacing:"-0.055em"}}>{sectionNo("about")}</span>
       </motion.div>
       <div className="relative px-5 md:px-14 py-20 md:py-36 max-w-screen-2xl mx-auto">
         <div className="flex justify-between items-baseline border-b pb-6 mb-12 md:pb-7 md:mb-20" style={{borderColor:"rgba(0,0,0,0.1)"}}>
-          <TypeBot text={t("02 / ABOUT","02 / ÜBER MICH")} delay={0.1} speed={28} style={{fontFamily:MN,fontSize:"13.5px",color:"rgba(0,0,0,0.62)",letterSpacing:"0.26em"}}/>
+          <TypeBot text={`${sectionNo("about")} / ${t("ABOUT","ÜBER MICH")}`} delay={0.1} speed={28} style={{fontFamily:MN,fontSize:"13.5px",color:"rgba(0,0,0,0.62)",letterSpacing:"0.26em"}}/>
           <span className="hidden sm:block" style={{fontFamily:MN,fontSize:"12.5px",color:"rgba(0,0,0,0.66)",letterSpacing:"0.12em"}}>{[place.split(",")[0],school].filter(Boolean).join(" · ")}</span>
         </div>
         <div className="mb-14 md:mb-24 max-w-6xl">
@@ -560,7 +561,7 @@ export function Timeline() {
       <HUDFrame label="03_EXPERIENCE"/>
       <div className="relative max-w-screen-xl mx-auto">
         <div className="flex justify-between items-baseline border-b pb-5 mb-6 md:pb-7 md:mb-20" style={{borderColor:BRD}}>
-            <TypeBot text={t("03 / EXPERIENCE","03 / ERFAHRUNG")} delay={0.1} speed={28} style={{fontFamily:MN,fontSize:"12.5px",color:"rgba(255,255,255,0.68)",letterSpacing:"0.26em"}}/>
+            <TypeBot text={`${sectionNo("experience")} / ${t("EXPERIENCE","ERFAHRUNG")}`} delay={0.1} speed={28} style={{fontFamily:MN,fontSize:"12.5px",color:"rgba(255,255,255,0.68)",letterSpacing:"0.26em"}}/>
         </div>
         {TIMELINE.map((item,i)=>(
           <motion.div key={item.id} initial={{opacity:0,y:26}} whileInView={{opacity:1,y:0}} viewport={{once:false,margin:"-12%"}} transition={{delay:i*0.07,duration:0.7,ease:[0.22,1,0.36,1]}} className="grid md:grid-cols-[minmax(170px,210px)_1fr] border-b" style={{borderColor:BRD}}>
@@ -596,7 +597,7 @@ export function Skills() {
       <GearDecor size={240} teeth={20} speed={42} opacity={0.04} x="-4%" y="58%"/>
       <div className="relative">
         <div className="flex flex-wrap justify-between items-baseline gap-2 border-b pb-6 mb-10 md:pb-7 md:mb-20" style={{borderColor:BRD}}>
-          <TypeBot text={t("04 / SKILLS & STACK","04 / SKILLS & TOOLS")} delay={0.1} speed={28} style={{fontFamily:MN,fontSize:"12.5px",color:"rgba(255,255,255,0.68)",letterSpacing:"0.26em"}}/>
+          <TypeBot text={`${sectionNo("skills")} / ${t("SKILLS & STACK","SKILLS & TOOLS")}`} delay={0.1} speed={28} style={{fontFamily:MN,fontSize:"12.5px",color:"rgba(255,255,255,0.68)",letterSpacing:"0.26em"}}/>
           <TypeBot text={t("ENGINEERING DOMAINS","FACHBEREICHE")} delay={0.4} speed={25} style={{fontFamily:MN,fontSize:"12.5px",color:"rgba(255,255,255,0.70)",letterSpacing:"0.12em"}}/>
         </div>
         <div className="grid md:grid-cols-[280px_1fr] gap-10 md:gap-16 items-start justify-items-center md:justify-items-stretch">
@@ -653,7 +654,7 @@ export function SystemsLab() {
       <div className="relative mx-auto max-w-screen-xl">
         <div className="mb-8 grid gap-5 border-b pb-6 md:mb-16 md:gap-8 md:pb-8 md:grid-cols-[1fr_1.2fr] md:items-end" style={{borderColor:BRD}}>
           <div>
-            <TypeBot text={t("05 / AUTOMATION LOOP","05 / AUTOMATIONSKREISLAUF")} speed={28} style={{fontFamily:MN,fontSize:"12.5px",color:"rgba(255,255,255,0.7)",letterSpacing:"0.26em"}}/>
+            <TypeBot text={`${sectionNo("systems")} / ${t("AUTOMATION LOOP","AUTOMATIONSKREISLAUF")}`} speed={28} style={{fontFamily:MN,fontSize:"12.5px",color:"rgba(255,255,255,0.7)",letterSpacing:"0.26em"}}/>
             <h2 className="mt-4 md:mt-6" style={{fontFamily:BG,fontWeight:900,fontSize:"clamp(2.05rem,7vw,7rem)",letterSpacing:"-0.05em",lineHeight:0.84}}>
               {t("FROM SENSOR","VOM SENSOR")}<br/><span style={{color:"rgba(255,255,255,0.58)"}}>{t("TO SYSTEM.","ZUM SYSTEM.")}</span>
             </h2>

@@ -15,8 +15,10 @@ const HEADINGS = {
   projects: /^(projects|projekte|selected projects|personal projects|academic projects|key projects)$/i,
   skills: /^(skills|technical skills|fähigkeiten|kenntnisse|kompetenzen|core skills|competencies|tools|tech stack|technologies)$/i,
   languages: /^(languages|language skills|sprachen|sprachkenntnisse)$/i,
-  other: /^(certifications?|certificates?|awards?|honors?|publications?|interests?|hobbies?|references?)$/i,
+  other: /^(certifications?|certificates?|licen[cs]es?( & certifications)?|zertifikate?|zertifizierungen|awards?|honou?rs?( & awards)?|auszeichnungen|achievements?|publications?|veröffentlichungen|patents?|courses?|trainings?|weiterbildungen?|conferences?|talks?|volunteer(ing| work| experience)?|ehrenamt|leadership|activities|extracurricular( activities)?|interests?|hobbies?|interessen|references?|referenzen)$/i,
 };
+/* references list other people's contact details: never publish them */
+const PRIVATE_HEADING = /^(references?|referenzen)$/i;
 
 const L = (s: string) => ({ en: s, de: s });
 const MONTHS: Record<string, string> = {
@@ -92,7 +94,8 @@ function sections(text: string) {
     const plain = line.replace(/[:：]$/, "").trim();
     const hit = Object.entries(HEADINGS).find(([, re]) => re.test(plain));
     if (hit && line.length < 44) {
-      cur = hit[0];
+      // each extra heading (certifications, awards…) keeps its own name and lines
+      cur = hit[0] === "other" ? (PRIVATE_HEADING.test(plain) ? "private" : `extra:${plain}`) : hit[0];
       out[cur] ||= [];
       continue;
     }
@@ -650,7 +653,76 @@ export function extractFromText(text: string, prev?: Portfolio | null, hints: { 
     timeline: timeline.length ? timeline : prev?.timeline,
     skills: skills.length >= 3 ? skills : prev?.skills,
     phases: buildPhases(title, skills, prev, samePerson),
+    sections: mergeExtraSections(s, prev),
+    pages: prev?.pages,
+    layout: prev?.layout,
   };
+}
+
+/* ─── extra sections (certifications, awards, publications…) ───────── */
+const EXTRA_STYLE: [RegExp, "cards" | "list" | "timeline", string, string][] = [
+  [/certif|certificate|licen|zertifi/i, "cards", "Credentials", "Nachweise"],
+  [/award|honou?r|achievement|auszeichnung/i, "cards", "Recognition", "Anerkennung"],
+  [/publication|patent|veröffentlich|talk|conference/i, "list", "Published work", "Veröffentlicht"],
+  [/volunteer|ehrenamt|leadership|activit|extracurricular/i, "timeline", "Beyond work", "Über die Arbeit hinaus"],
+  [/course|training|weiterbildung/i, "list", "Learning", "Weiterbildung"],
+  [/interest|hobb|interessen/i, "list", "Off the clock", "Privat"],
+];
+const titleCase = (s: string) => s.replace(/\b([a-zäöü])/g, (c) => c.toUpperCase());
+
+/* one item per bullet, or per paragraph; "Title — Issuer (2023)" style lines are split into parts */
+function parseExtraItems(lines: string[], interests: boolean, citations: boolean) {
+  const clean = lines.map((l) => l.trim()).filter((l) => l && !PAGE_MARKER.test(l));
+  if (interests) {
+    return clean.flatMap((l) => bullet(l).split(/\s*[,;·|]\s*/)).filter((x) => x.length > 1 && x.length < 80).slice(0, 20)
+      .map((x) => ({ title: L(x[0].toUpperCase() + x.slice(1)), subtitle: L(""), date: L(""), desc: L(""), url: "", tags: [] }));
+  }
+  const groups: string[][] = [];
+  let prevBlank = true;
+  for (const raw of lines) {
+    const line = raw.trim();
+    if (!line || PAGE_MARKER.test(line)) { prevBlank = true; continue; }
+    // a bullet under a plain heading line describes that entry; in a bullet list, each bullet is its own entry
+    const cur = groups[groups.length - 1];
+    if (prevBlank || !cur || (isBullet(line) && isBullet(cur[0]))) groups.push([line]);
+    else cur.push(line);
+    prevBlank = false;
+  }
+  return groups.slice(0, 30).map((g) => {
+    let head = bullet(g[0]);
+    const link = g.join(" ").match(/https?:\/\/[^\s<>()]+/)?.[0] || "";
+    head = head.replace(link, "").trim();
+    const p = period(head);
+    let date = p.period;
+    if (date) head = p.rest;
+    else {
+      const yr = head.match(/[(,|·–—-]?\s*\(?((?:19|20)\d{2})\)?\s*$/);
+      if (yr) { date = yr[1]; head = head.slice(0, yr.index).trim(); }
+    }
+    head = head.replace(/[|,·:–—-]+$/, "").trim();
+    // citations ("Doe, J. 'Title', Venue") stay whole; elsewhere "Title — Issuer" or "Title, Issuer" split
+    const parts = head.split(citations ? /\s+[—|]\s+/ : /\s+[—|–]\s+|\s+-\s+|,\s+(?=[A-ZÄÖÜ])|:\s+/);
+    let title = parts[0].trim();
+    let subtitle = parts.slice(1).join(" · ").trim();
+    const paren = !subtitle && !citations && title.match(/^(.{3,}?)\s*\(([^)]{2,60})\)$/);
+    if (paren) { title = paren[1]; subtitle = paren[2]; }
+    const desc = g.slice(1).map(bullet).join(" ").replace(link, "").replace(/\s+/g, " ").trim();
+    return { title: L(title), subtitle: L(subtitle), date: L(date), desc: L(desc), url: link, tags: [] };
+  }).filter((x) => x.title.en.length > 1);
+}
+
+/* resume sections are rebuilt from this upload but keep the style and title the admin gave them;
+   sections made in the Studio are left untouched */
+function mergeExtraSections(s: Record<string, string[]>, prev?: Portfolio | null) {
+  const before = prev?.sections || [];
+  const fromResume = Object.entries(s).filter(([k, v]) => k.startsWith("extra:") && v.some((l) => l.trim())).map(([k, lines]) => {
+    const heading = titleCase(k.slice(6).toLowerCase());
+    const id = heading.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+    const [, style, kEn, kDe] = EXTRA_STYLE.find(([re]) => re.test(heading)) || [null, "cards", "More", "Mehr"];
+    const old = before.find((x) => x.id === id && x.source === "resume");
+    return { id, source: "resume" as const, title: old?.title || L(heading), kicker: old?.kicker || { en: kEn, de: kDe }, style: old?.style || style, items: parseExtraItems(lines, /interest|hobb/i.test(heading), /publication|patent|veröffentlich/i.test(heading)) };
+  }).filter((x) => x.items.length);
+  return [...before.filter((x) => x.source !== "resume"), ...fromResume];
 }
 
 function stripRepeatingHeadersFooters(pageTexts: string[]) {
