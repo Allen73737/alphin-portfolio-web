@@ -5,7 +5,7 @@ import { motion, useScroll, useTransform } from "motion/react";
 import { useRef } from "react";
 import { ArrowUpRight } from "lucide-react";
 import { t } from "../i18n";
-import { BG, MN, BODY, BRD, PAGES, PROJECTS, pageHref } from "../lib";
+import { BG, MN, BODY, BRD, PAGES, PROJECTS, pageHref, imageSrc } from "../lib";
 import { TypeBot, HUDFrame, CircuitBg, HexDotBg, GearDecor, WordReveal, ScanReveal } from "./fx";
 
 const ease = [0.22, 1, 0.36, 1] as const;
@@ -88,7 +88,7 @@ export function PageView({ id }: { id: string }) {
       {cover && (
         <div className="relative px-5 md:px-14">
           <ScanReveal className="relative mx-auto max-w-screen-xl overflow-hidden border" style={{ height: "clamp(240px,48vw,620px)", borderColor: BRD }}>
-            <motion.img style={{ y: coverY, filter: "saturate(0) brightness(0.5) contrast(1.1)" }} src={`https://images.unsplash.com/photo-${cover}?w=1800&h=1100&fit=crop&auto=format`} alt="" loading="lazy" className="absolute inset-0 h-[120%] w-full object-cover" />
+            <motion.img style={{ y: coverY, filter: "saturate(0) brightness(0.5) contrast(1.1)" }} src={imageSrc(cover,1800,1100)} alt="" loading="lazy" className="absolute inset-0 h-[120%] w-full object-cover" />
             <div className="absolute inset-0" style={{ background: "linear-gradient(to top,rgba(8,8,8,0.85),transparent 55%)" }} />
             <HUDFrame />
           </ScanReveal>

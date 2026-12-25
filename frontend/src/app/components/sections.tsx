@@ -15,7 +15,7 @@ import alphinCVPage2 from "@/imports/AlphinFrancis-page-2.png";
 import { type V3, type Face, type Cam, m3T, m3Ry, m3Rx, m3Rz, m3Mul, m3P, v3Sub, v3Dot, v3Norm, addBox, addCyl, makeCam, proj, runCanvas } from "@/app/components/robot3d/engine";
 import { Preloader3D, RobotShowcase, RobotHeadCompanion } from "@/app/components/robot3d/robots";
 
-import { BG, MN, BODY, BRD, LIGHT_BG, useMediaQuery, PROJECTS, SKILLS_DOMAINS, TIMELINE, AUTOMATION_PHASES, SIMPLE, PROFILE, ABOUT, mailHref, perf, sectionNo, pageForProject, pageHref } from "../lib";
+import { BG, MN, BODY, BRD, LIGHT_BG, useMediaQuery, PROJECTS, SKILLS_DOMAINS, TIMELINE, AUTOMATION_PHASES, SIMPLE, PROFILE, ABOUT, mailHref, perf, sectionNo, pageForProject, pageHref, imageSrc } from "../lib";
 import { ChangeTag } from "./builder";
 import { GearDecor, TypeBot, WorkMiniCanvas, HUDFrame, CircuitBg, HexDotBg, SkillRadar, WordReveal, Counter, ScanReveal, useTilt } from "./fx";
 
@@ -48,7 +48,7 @@ export function WorkPanel({project,i,mobile=false}:{project:typeof PROJECTS[0];i
       {...(mobile?{}:tilt.handlers)}
       className={`group relative h-full w-full overflow-hidden border bg-[#0b0b0b]`}
       style={{borderColor:"rgba(255,255,255,0.13)",...(mobile?{}:tilt.style)}}>
-      <motion.img src={`https://images.unsplash.com/photo-${project.img}?w=${mobile?800:1600}&h=${mobile?1000:1100}&fit=crop&auto=format`} alt={project.title} loading="lazy" draggable={false}
+      <motion.img src={imageSrc(project.img,mobile?800:1600,mobile?1000:1100)} alt={project.title} loading="lazy" draggable={false}
         className="absolute inset-0 h-full w-full select-none object-cover"
         style={{filter:"saturate(0) brightness(0.28) contrast(1.1)"}} whileHover={{scale:1.035,filter:"saturate(0) brightness(0.38) contrast(1.1)"}} transition={{duration:0.8,ease:[0.22,1,0.36,1]}}/>
       <div className="absolute inset-0" style={{background:"linear-gradient(90deg,rgba(0,0,0,0.92) 0%,rgba(0,0,0,0.66) 48%,rgba(0,0,0,0.2) 100%),linear-gradient(to top,rgba(0,0,0,0.92),transparent 60%)"}}/>

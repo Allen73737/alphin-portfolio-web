@@ -116,9 +116,11 @@ export const VISUAL_IMG:Record<string,string>={
   "ai":"1555255707-c07966088b7b","vehicle":"1519003722824-194d4455a60c","lab":"1485827404703-89b55fcc595e",
   "vision":"1518770660439-4636190af475","code":"1555255707-c07966088b7b",
 };
+/* an image to show at w×h: an uploaded picture as is, a theme through Unsplash's resizer */
+export const imageSrc=(img:string,w:number,h:number)=>/^https?:\/\//.test(img)?img:`https://images.unsplash.com/photo-${img}?w=${w}&h=${h}&fit=crop&auto=format`;
 const buildFromContent=()=>({
   roles:CONTENT.roles.map(tr),
-  projects:CONTENT.projects.map((p,i)=>({ id:p.id, num:String(i+1).padStart(2,"0"), title:tr(p.title), short:tr(p.short), type:tr(p.type), year:tr(p.year), spec:tr(p.spec), desc:tr(p.desc), img:VISUAL_IMG[p.visual]||VISUAL_IMG.circuit, tags:p.tags.map(tr) })),
+  projects:CONTENT.projects.map((p,i)=>({ id:p.id, num:String(i+1).padStart(2,"0"), title:tr(p.title), short:tr(p.short), type:tr(p.type), year:tr(p.year), spec:tr(p.spec), desc:tr(p.desc), img:p.image||VISUAL_IMG[p.visual]||VISUAL_IMG.circuit, tags:p.tags.map(tr) })),
   skills:CONTENT.skills.map(s=>({ id:s.id, label:tr(s.label), score:s.score, items:s.items })),
   timeline:CONTENT.timeline.map(e=>({ id:e.id, kind:e.kind, year:tr(e.period), role:tr(e.role), org:tr(e.org), detail:tr(e.detail) })),
   phases:CONTENT.phases.map((p,i)=>({ key:p.id, id:`SYS-${String(i+1).padStart(2,"0")}`, title:tr(p.title), meta:tr(p.meta), body:tr(p.body) })),
@@ -128,7 +130,7 @@ const buildFromContent=()=>({
     languages:CONTENT.about.languages.map(l=>({l:tr(l.name),code:l.code,level:l.level,pct:l.pct})) },
   sections:(CONTENT.sections||[]).map(s=>({ id:s.id, title:tr(s.title), kicker:tr(s.kicker), style:s.style,
     items:s.items.map(x=>({ id:x.id, title:tr(x.title), subtitle:tr(x.subtitle), date:tr(x.date), desc:tr(x.desc), url:x.url, tags:x.tags.map(tr) })) })),
-  pages:(CONTENT.pages||[]).filter(p=>p.published).map(p=>({ id:p.id, title:tr(p.title), kicker:tr(p.kicker), summary:tr(p.summary), body:tr(p.body), img:p.cover?VISUAL_IMG[p.cover]:"", projectId:p.projectId })),
+  pages:(CONTENT.pages||[]).filter(p=>p.published).map(p=>({ id:p.id, title:tr(p.title), kicker:tr(p.kicker), summary:tr(p.summary), body:tr(p.body), img:p.coverUrl||(p.cover?VISUAL_IMG[p.cover]:""), projectId:p.projectId })),
   layout:CONTENT.layout||{order:[],hidden:[]},
 });
 type Built=ReturnType<typeof buildFromContent>;

@@ -2,11 +2,11 @@
    The admin arranges the site without code: section order and visibility,
    extra sections (cards / list / timeline), and standalone pages. Edits
    stay a draft until published; Preview shows the draft on the real site. */
-import { useEffect, useMemo, useState } from "react";
+import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { motion, AnimatePresence, Reorder, useDragControls } from "motion/react";
 import { normalizePortfolio, slug, VISUALS, SECTION_STYLES } from "../portfolio/validate";
 import type { Portfolio, CustomSection, SectionItem, Page, L, SectionStyle } from "../portfolio/types";
-import { VISUAL_IMG } from "../lib";
+import { VISUAL_IMG, imageSrc } from "../lib";
 
 const BG = "'Bricolage Grotesque', sans-serif", MN = "'DM Mono', monospace";
 const label: React.CSSProperties = { fontFamily: MN, fontSize: "12px", letterSpacing: "0.18em", color: "rgba(255,255,255,0.62)" };
@@ -27,11 +27,68 @@ const STYLE_INFO: Record<SectionStyle, [string, string]> = {
 };
 const emptyL = (): L => ({ en: "", de: "" });
 const uid = (p: string) => `${p}-${Math.random().toString(36).slice(2, 7)}`;
-type Draft = Pick<Required<Portfolio>, "sections" | "pages" | "layout">;
+type Draft = Pick<Required<Portfolio>, "sections" | "pages" | "layout" | "projects">;
 const draftOf = (doc: Portfolio): Draft => {
   const n = normalizePortfolio(doc, doc); // fills in the layout of versions made before the builder existed
-  return structuredClone({ sections: n.sections!, pages: n.pages!, layout: n.layout! });
+  return structuredClone({ sections: n.sections!, pages: n.pages!, layout: n.layout!, projects: n.projects });
 };
+
+/* ── image upload ───────────────────────────────────────────────── */
+type Uploads = { upload: (f: File) => Promise<string>; fail: (msg: string) => void };
+const UploadCtx = createContext<Uploads>({ upload: () => Promise.reject(new Error("uploads unavailable")), fail: () => {} });
+function ImageUpload({ onDone, children, className, style }: { onDone: (url: string) => void; children: React.ReactNode; className?: string; style?: React.CSSProperties }) {
+  const { upload, fail } = useContext(UploadCtx);
+  const [busy, setBusy] = useState(false);
+  return (
+    <motion.label whileTap={busy ? undefined : { scale: 0.96 }} className={`relative cursor-pointer overflow-hidden ${busy ? "pointer-events-none" : ""} ${className || ""}`} style={style} aria-busy={busy}>
+      <input type="file" accept="image/jpeg,image/png,image/webp,image/avif" className="sr-only" disabled={busy}
+        onChange={async (e) => {
+          const file = e.target.files?.[0];
+          e.target.value = "";
+          if (!file) return;
+          setBusy(true);
+          try { onDone(await upload(file)); } catch (err) { fail((err as Error).message); } finally { setBusy(false); }
+        }} />
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.span key={busy ? "busy" : "idle"} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.18 }} className="flex h-full items-center justify-center gap-2">
+          {busy ? <><motion.span className="h-3 w-3 rounded-full border-2 border-current border-t-transparent" animate={{ rotate: 360 }} transition={{ repeat: Infinity, duration: 0.8, ease: "linear" }} />UPLOADING</> : children}
+        </motion.span>
+      </AnimatePresence>
+    </motion.label>
+  );
+}
+
+/* ── projects: card images ──────────────────────────────────────── */
+function ProjectsPanel({ draft, set }: { draft: Draft; set: (d: Draft) => void }) {
+  const setImage = (id: string, image: string) => set({ ...draft, projects: draft.projects.map((p) => (p.id === id ? { ...p, image } : p)) });
+  return (
+    <div>
+      <p className="mb-5 max-w-[70ch]" style={{ fontSize: "15.5px", lineHeight: 1.65, color: "rgba(255,255,255,0.75)" }}>
+        Give a project card your own picture (JPG, PNG, WebP; large photos are resized automatically). Projects come from your resume; their pictures stay when you upload a new one.
+      </p>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {draft.projects.map((p) => (
+          <motion.div key={p.id} layout className="border border-white/15 bg-[#0b0b0b]">
+            <div className="relative aspect-[16/10] overflow-hidden">
+              <AnimatePresence mode="wait">
+                <motion.img key={p.image || p.visual} initial={{ opacity: 0, scale: 1.04 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.4, ease }}
+                  src={imageSrc(p.image || VISUAL_IMG[p.visual] || VISUAL_IMG.circuit, 640, 400)} alt="" className="absolute inset-0 h-full w-full object-cover" style={{ filter: "saturate(0) brightness(0.55) contrast(1.1)" }} />
+              </AnimatePresence>
+              <span className="absolute left-3 top-3 border border-white/30 bg-black/60 px-2 py-1" style={{ ...mono, fontSize: "11.5px" }}>{p.image ? "YOUR IMAGE" : "THEME"}</span>
+            </div>
+            <div className="p-4">
+              <div className="truncate" style={{ fontFamily: BG, fontWeight: 750, fontSize: "1.05rem" }}>{p.title.en}</div>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <ImageUpload onDone={(url) => setImage(p.id, url)} className={btn} style={mono}>{p.image ? "REPLACE" : "UPLOAD IMAGE"}</ImageUpload>
+                {p.image && <motion.button type="button" whileTap={{ scale: 0.96 }} onClick={() => setImage(p.id, "")} className={btn} style={mono}>USE THEME</motion.button>}
+              </div>
+            </div>
+          </motion.div>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 /* ── small controls ─────────────────────────────────────────────── */
 function Toggle({ on, onChange, label: aria }: { on: boolean; onChange: (v: boolean) => void; label: string }) {
@@ -290,11 +347,14 @@ function PageEditor({ page, projects, taken, onChange, onDelete, onPreview }: { 
         <div>
           <div style={{ fontSize: "14px", color: "rgba(255,255,255,0.75)" }}>Cover image</div>
           <div className="mt-1.5 grid grid-cols-5 gap-1.5">
+            <ImageUpload onDone={(coverUrl) => onChange({ ...page, coverUrl })} className={`aspect-[4/3] border ${page.coverUrl ? "border-white" : "border-dashed border-white/35 hover:border-white/70"}`} style={{ ...mono, fontSize: "11px" }}>
+              {page.coverUrl ? <img src={page.coverUrl} alt="" className="absolute inset-0 h-full w-full object-cover grayscale" /> : "UPLOAD"}
+            </ImageUpload>
             {["", ...VISUALS].filter((v, i, a) => a.findIndex((x) => VISUAL_IMG[x] === VISUAL_IMG[v]) === i).map((v) => (
-              <motion.button key={v || "none"} type="button" whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }} onClick={() => onChange({ ...page, cover: v as Page["cover"] })} aria-label={v || "No cover"} aria-pressed={page.cover === v}
-                className={`relative aspect-[4/3] overflow-hidden border ${page.cover === v ? "border-white" : "border-white/20"}`}>
-                {v ? <img src={`https://images.unsplash.com/photo-${VISUAL_IMG[v]}?w=160&h=120&fit=crop&auto=format`} alt="" className="h-full w-full object-cover grayscale" loading="lazy" /> : <span className="flex h-full items-center justify-center" style={{ ...mono, fontSize: "11px" }}>{page.projectId ? "project" : "none"}</span>}
-                {page.cover === v && <motion.span layoutId="cover-ring" className="absolute inset-0 ring-2 ring-inset ring-white" />}
+              <motion.button key={v || "none"} type="button" whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }} onClick={() => onChange({ ...page, cover: v as Page["cover"], coverUrl: "" })} aria-label={v || "No cover"} aria-pressed={!page.coverUrl && page.cover === v}
+                className={`relative aspect-[4/3] overflow-hidden border ${!page.coverUrl && page.cover === v ? "border-white" : "border-white/20"}`}>
+                {v ? <img src={imageSrc(VISUAL_IMG[v], 160, 120)} alt="" className="h-full w-full object-cover grayscale" loading="lazy" /> : <span className="flex h-full items-center justify-center" style={{ ...mono, fontSize: "11px" }}>{page.projectId ? "project" : "none"}</span>}
+                {!page.coverUrl && page.cover === v && <motion.span layoutId="cover-ring" className="absolute inset-0 ring-2 ring-inset ring-white" />}
               </motion.button>
             ))}
           </div>
@@ -343,10 +403,11 @@ function PagesPanel({ draft, set, projects, onPreview }: { draft: Draft; set: (d
 }
 
 /* ── the builder ────────────────────────────────────────────────── */
-export function SiteBuilder({ doc, busy, onPublish, onPreview }: { doc: Portfolio; busy: boolean; onPublish: (next: Portfolio) => Promise<void>; onPreview: (next: Portfolio, path?: string) => void }) {
+export function SiteBuilder({ doc, busy, onPublish, onPreview, onUpload, onError }: { doc: Portfolio; busy: boolean; onPublish: (next: Portfolio) => Promise<void>; onPreview: (next: Portfolio, path?: string) => void; onUpload: (f: File) => Promise<string>; onError: (msg: string) => void }) {
   const base = useMemo(() => draftOf(doc), [doc]);
   const [draft, setDraft] = useState(base);
-  const [panel, setPanel] = useState<"layout" | "sections" | "pages">("layout");
+  const [panel, setPanel] = useState<"layout" | "sections" | "pages" | "projects">("layout");
+  const uploads = useMemo(() => ({ upload: onUpload, fail: onError }), [onUpload, onError]);
   const dirty = JSON.stringify(draft) !== JSON.stringify(base);
   // a new live version arrived and nothing is being edited: follow it
   useEffect(() => { if (!dirty) setDraft(base); }, [base]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -354,11 +415,12 @@ export function SiteBuilder({ doc, busy, onPublish, onPreview }: { doc: Portfoli
   const full = (): Portfolio => ({ ...doc, ...draft, meta: undefined });
 
   return (
+    <UploadCtx.Provider value={uploads}>
     <div className="mt-8 pb-28">
       <div className="relative mb-8 flex gap-1 overflow-x-auto border-b border-white/10">
-        {(["layout", "sections", "pages"] as const).map((k) => (
+        {(["layout", "sections", "pages", "projects"] as const).map((k) => (
           <button key={k} type="button" onClick={() => setPanel(k)} aria-pressed={panel === k} className={`relative shrink-0 whitespace-nowrap px-3 py-3 transition-colors sm:px-5 ${panel === k ? "text-white" : "text-white/55 hover:text-white/85"}`} style={{ ...mono, fontSize: "12.5px" }}>
-            {k === "layout" ? "LAYOUT" : k === "sections" ? `SECTIONS · ${draft.sections.length}` : `PAGES · ${draft.pages.length}`}
+            {k === "layout" ? "LAYOUT" : k === "sections" ? `SECTIONS · ${draft.sections.length}` : k === "pages" ? `PAGES · ${draft.pages.length}` : `PROJECT IMAGES · ${draft.projects.length}`}
             {panel === k && <motion.span layoutId="builder-tab" className="absolute inset-x-0 -bottom-px h-[2px] bg-white" transition={{ type: "spring", stiffness: 420, damping: 34 }} />}
           </button>
         ))}
@@ -368,6 +430,7 @@ export function SiteBuilder({ doc, busy, onPublish, onPreview }: { doc: Portfoli
           {panel === "layout" && <LayoutPanel draft={draft} set={setDraft} />}
           {panel === "sections" && <SectionsPanel draft={draft} set={setDraft} />}
           {panel === "pages" && <PagesPanel draft={draft} set={setDraft} projects={doc.projects} onPreview={(path) => onPreview(full(), path)} />}
+          {panel === "projects" && <ProjectsPanel draft={draft} set={setDraft} />}
         </motion.div>
       </AnimatePresence>
 
@@ -389,5 +452,6 @@ export function SiteBuilder({ doc, busy, onPublish, onPreview }: { doc: Portfoli
         )}
       </AnimatePresence>
     </div>
+    </UploadCtx.Provider>
   );
 }

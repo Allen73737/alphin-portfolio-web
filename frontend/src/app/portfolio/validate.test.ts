@@ -67,3 +67,23 @@ test("diff reports section items, pages and layout changes", () => {
   assert.ok(d.summary.some((s) => s === "+ section item: Medal"));
   assert.ok(d.summary.some((s) => s === "+ page: Story"));
 });
+
+test("uploaded project images survive a resume re-parse, can be removed, and old versions don't all read as changed", () => {
+  const id = seed.projects[0].id;
+  const live = normalizePortfolio({ ...seed, projects: seed.projects.map((p: any, i: number) => (i ? p : { ...p, image: "https://parsefiles.back4app.com/app/img-1.webp" })) }, null);
+  assert.equal(live.projects[0].image, "https://parsefiles.back4app.com/app/img-1.webp");
+  assert.equal("image" in live.projects[1], false, "no empty image key");
+  const reparsed = normalizePortfolio({ ...seed }, live); // the parser output has no images
+  assert.equal(reparsed.projects.find((p) => p.id === id)!.image, live.projects[0].image);
+  const removed = normalizePortfolio({ ...live, projects: live.projects.map((p) => ({ ...p, image: "" })) }, live);
+  assert.equal("image" in removed.projects[0], false);
+  assert.equal(normalizePortfolio({ ...live, projects: [{ ...live.projects[0], image: "javascript:alert(1)" }] }, live).projects[0].image, undefined);
+  const old = normalizePortfolio(seed, null);
+  assert.equal(diffPortfolio(old, normalizePortfolio(seed, old)).summary.length, 0);
+});
+
+test("page cover uploads keep a safe URL", () => {
+  const [a, b] = normalizePortfolio({ ...seed, pages: [{ title: "A", coverUrl: "https://parsefiles.back4app.com/x.webp" }, { title: "B", coverUrl: "data:text/html,hi" }] }, null).pages!;
+  assert.equal(a.coverUrl, "https://parsefiles.back4app.com/x.webp");
+  assert.equal("coverUrl" in b, false);
+});

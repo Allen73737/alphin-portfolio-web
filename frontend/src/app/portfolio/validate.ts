@@ -110,10 +110,15 @@ export function normalizePortfolio(raw: any, fallback?: Portfolio | null): Portf
         desc: loc(x?.desc, 600),
         tags: list(x?.tags, 6).map((t) => loc(t, 30)).filter((t) => t.en),
         visual: (VISUALS as readonly string[]).includes(x?.visual) ? x.visual : "circuit",
+        _image: x && "image" in x ? url(x.image) : undefined,
       }))
       .filter((x) => x.title.en),
     (x) => x.title.en,
-  );
+  ).map(({ _image, ...x }) => {
+    // a resume parse knows nothing of uploaded pictures: keep the live one for the same project
+    const image = _image ?? fb.projects?.find((p) => p.id === x.id)?.image ?? "";
+    return image ? { ...x, image } : x; // absent rather than empty, so older versions don't all read as changed
+  });
   if (!projects.length) throw new ValidationError("no projects found: the site needs at least one project");
 
   const timeline = withIds(
@@ -200,6 +205,7 @@ function normalizePages(v: unknown, projectIds: string[]): Page[] {
         summary: loc(p?.summary, 400),
         body: text(p?.body, 20000),
         cover: ((VISUALS as readonly string[]).includes(p?.cover) ? p.cover : "") as Page["cover"],
+        ...(url(p?.coverUrl) ? { coverUrl: url(p.coverUrl) } : {}),
         projectId: projectIds.includes(p?.projectId) ? p.projectId : "",
         published: p?.published !== false,
       }))

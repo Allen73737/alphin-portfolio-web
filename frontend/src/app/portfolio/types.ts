@@ -29,7 +29,8 @@ export type Portfolio = {
     stats: { value: number; suffix: L; label: L }[];
     languages: { name: L; code: string; level: string; pct: number }[];
   };
-  projects: { id: string; title: L; short: L; type: L; year: L; spec: L; desc: L; tags: L[]; visual: Visual }[];
+  /* image: an uploaded picture (URL) that replaces the visual theme */
+  projects: { id: string; title: L; short: L; type: L; year: L; spec: L; desc: L; tags: L[]; visual: Visual; image?: string }[];
   timeline: { id: string; period: L; role: L; org: L; detail: L; kind: "work" | "education" }[];
   skills: { id: string; label: L; score: number; items: string[] }[];
   phases: { id: string; title: L; meta: L; body: L }[];
@@ -47,7 +48,7 @@ export type SectionItem = { id: string; title: L; subtitle: L; date: L; desc: L;
 /* "resume" sections are rebuilt from each upload (keeping their style and title); "admin" ones are never touched by uploads */
 export type CustomSection = { id: string; source: "resume" | "admin"; title: L; kicker: L; style: SectionStyle; items: SectionItem[] };
 /* body: blank line = new paragraph, "## " = heading, "- " = bullet */
-export type Page = { id: string; title: L; kicker: L; summary: L; body: L; cover: Visual | ""; projectId: string; published: boolean };
+export type Page = { id: string; title: L; kicker: L; summary: L; body: L; cover: Visual | ""; coverUrl?: string; projectId: string; published: boolean };
 /* ids: built-in section keys (see BUILTIN_SECTIONS) or "custom:<section id>" */
 export type Layout = { order: string[]; hidden: string[] };
 

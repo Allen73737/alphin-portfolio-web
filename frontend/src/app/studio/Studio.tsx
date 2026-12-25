@@ -12,6 +12,7 @@ import {
   prepareResumeFile,
   commitPrepared,
   openPreview,
+  uploadImage,
   type Prepared,
   rebuildStoredResume,
   restorePortfolioVersion,
@@ -291,7 +292,7 @@ export default function Studio() {
         {tab === "inbox" && <Inbox inbox={inbox} onError={(text) => flash("err", text)} />}
 
         {tab === "site" && (
-          <SiteBuilder doc={currentDoc} busy={job?.status === "running"} onPreview={preview}
+          <SiteBuilder doc={currentDoc} busy={job?.status === "running"} onPreview={preview} onUpload={uploadImage} onError={(text) => flash("err", text)}
             onPublish={async (next) => { await publishManualPortfolio(next, handleBuildEvent, "site builder"); flash("ok", "published: every open page is rebuilding"); }} />
         )}
 

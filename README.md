@@ -64,6 +64,7 @@ The **Site Builder** tab in `/studio` edits the site's structure; changes stay a
 - **Layout:** drag sections into any order and switch them on or off. Section numbers (`01 /`, `02 /`…), the menu and the footer follow automatically. Hero and footer stay first and last.
 - **Extra sections:** add or edit any section (title, label, items with issuer, date, description, link, tags) in one of three styles that reuse the site's design: **Cards**, **List** or **Timeline**. Sections made from the resume refresh their items on each upload but keep the title and style set here.
 - **Pages:** standalone pages at `/p/<address>` (case studies, longer stories) with a title, summary, body (blank line = paragraph, `## ` heading, `- ` bullet), cover image, and an optional linked project, whose card then shows a **Case study** button. Drafts stay hidden until published; published pages appear in the phone menu and the footer.
+- **Project images & covers:** upload your own picture (JPG, PNG, WebP or AVIF, up to 15 MB) for any project card or page cover, or switch back to a theme image. Large photos are shrunk in the browser (max 2000 px, WebP) and stored as Back4App files. Uploaded project images stay when a new resume is parsed.
 
 ---
 
