@@ -74,6 +74,16 @@ The **Site Builder** tab in `/studio` edits the site's structure; changes stay a
 2. Requests appear in the admin **Inbox** tab at `/studio` (protected by Back4App `Admin` role authentication).
 3. Once accepted, visitor and admin exchange live messages with typing indicators, read receipts, unread badges, and conversation management (`accept`, `decline`, `close`, `delete`).
 4. Without backend credentials, contact actions gracefully fall back to `mailto:` links (or optional Formspree configuration).
+5. **Chat extras:** topic chips (Internship, Job, Project, Just saying hi), the usual reply time, up to 5 more messages or files while a request waits, file sharing (PDF, image, Word or text, up to 5 MB), clickable links, Today/Yesterday dividers, a soft chime and a `(2)` tab-title badge for new replies (mutable), and real "on the site now" presence. **Chat settings** in the Inbox edit the reply time and quick replies.
+6. **Alerts (optional, set in Back4App):** paste the latest `back4app/cloud/main.js` into Cloud Code, then add these under *App Settings → Server Settings → Environment Variables* (or as master-key-only Parse Config parameters):
+
+   | Variable | What it does |
+   | --- | --- |
+   | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | Telegram message to you for every new request, and for messages while the Studio isn't open in front of you. Create a bot with @BotFather, send it any message, then open `https://api.telegram.org/bot<TOKEN>/getUpdates` to read your chat id. |
+   | `BREVO_API_KEY` (or `RESEND_API_KEY`) and `MAIL_FROM` | Emails a visitor who opted in when you reply or accept while they're away (one email per absence), with a link that reopens the conversation on any device. Brevo's free plan works with a verified Gmail sender; Resend needs your own domain. |
+   | `SITE_URL`, `OWNER_NAME` | Optional: link target (default `https://alphinfrancis.netlify.app`) and the name in emails (default `Alphin`). |
+
+   The cloud code also limits spam (3 new requests per hour per network, 12 messages a minute, 10 files an hour) and only lets the chat's own visitor or an admin send files.
 
 ---
 
